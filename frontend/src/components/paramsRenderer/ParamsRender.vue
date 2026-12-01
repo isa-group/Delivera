@@ -15,7 +15,7 @@ const props = defineProps({
 const values = reactive({})
 
 
-const emit = defineEmits([
+defineEmits([
     'change',
 ])
 

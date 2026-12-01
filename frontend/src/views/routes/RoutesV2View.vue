@@ -10,7 +10,6 @@ import { ref } from 'vue';
 import DockBar  from '@/components/windows/DockBar.vue';
 import { useSmartTranslation } from '@/composables/useSmartTranslation.js';
 import ParamsRender from '@/components/paramsRenderer/ParamsRender.vue';
-import { useParamBuilder } from '@/composables/useParamBuilder.js';
 import ErrorCard from '@/components/errorCard/ErrorCard.vue';
 import CollapsibleSection from '@/components/collapsibleSection/CollapsibleSection.vue';
 
@@ -18,7 +17,6 @@ import CollapsibleSection from '@/components/collapsibleSection/CollapsibleSecti
 
 const { t, te } = useI18n()
 const { getDisplayName} = useSmartTranslation()
-const {build} = useParamBuilder()
 const {
         mapEl,
         currentPhase,
@@ -31,7 +29,6 @@ const {
         dataModes,
         groupingParams,
         groupingNormalSelectors,
-        solvers,
         solverParams, // TODO :)
         selectedSolversId,
         selectedDataModeId,
@@ -54,10 +51,8 @@ const {
         selectPhase,
         showGroupDatatable,
         canGoToPhase,
-        allowNextPhases,
         selectMode,
         showModeSelector,
-        disableSelection,
         getSolverNames,
         showSolverSelector,
         runSolvers,
