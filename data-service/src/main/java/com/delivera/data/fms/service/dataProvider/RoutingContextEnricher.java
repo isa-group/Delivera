@@ -15,8 +15,12 @@ public class RoutingContextEnricher {
 
     public RoutingContext enrich(RoutingContext context) {
         RoutingSource source = context.getSource();
+
+        var provider = factory.get(source);
+
+        provider.validate(context);
         
-        return factory.get(source).enrich(context);
+        return provider.enrich(context);
     }
 
 }

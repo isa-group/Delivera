@@ -32,10 +32,10 @@ public class BenchmarkRoutingContextProvider implements RoutingContextProvider {
     @Override
     public RoutingContext enrich(RoutingContext context) {
         RoutingContext newContext = context;
-        if (context.getStage().equals(RoutingStage.ALL)) {
-                newContext = getNotClusteredContext(newContext);
-        } else if (context.getStage().equals(RoutingStage.SUBSET)) {
-                newContext = getClusteredContext(newContext);
+        if (RoutingStage.ALL.equals(context.getStage())) {
+            newContext = getNotClusteredContext(newContext);
+        } else if (RoutingStage.SUBSET.equals(context.getStage())) {
+            newContext = getClusteredContext(newContext);
         } else {
             throw new IllegalArgumentException(
                 "No RoutingStage registered for type: " + context.getStage()
@@ -120,5 +120,34 @@ public class BenchmarkRoutingContextProvider implements RoutingContextProvider {
         return context;
     }
 
-    
+    @Override
+    public void validate(RoutingContext context) throws IllegalArgumentException {
+        List<String> errors = new ArrayList<>();
+        String reference = "BENCHMARK CONTEXT PROVIDER";
+        
+        if (context.getInstanceId() == null) {
+            errors.add(reference+": AN INSTANCE ID IS REQUIRED");
+        }
+
+        if (context.getStage() == null) {
+            errors.add(reference+":STAGE IS REQUIRED");
+        }
+        
+        boolean subsetStage = RoutingStage.SUBSET.equals(context.getStage());
+        boolean hasDepots = context.getBenchmarkDepotIds() != null;
+        boolean hasCustomers = context.getBenchmarkCustomerIds() != null;
+
+        if (subsetStage && !hasDepots) {
+            errors.add(reference+": DEPOT IDS MUST NOT BE NULL");
+        }
+
+        if (subsetStage && !hasCustomers) {
+            errors.add(reference+": CUSTOMER IDS MUST NOT BE NULL");
+        }
+
+        if (errors.isEmpty()) return;
+
+        throw new IllegalArgumentException(String.join(", ", errors));
+    }
+
 }  
