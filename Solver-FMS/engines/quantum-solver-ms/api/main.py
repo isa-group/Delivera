@@ -9,6 +9,7 @@ from api.adapter.models import QuantumParameters
 from api.adapter.specification import OpenSpecificationFactory, OpenMetada
 from api.adapter.adapter import Adapter
 from api.adapter.fallback_adapter import fallback_parameters
+from api.validation import quantum_viability_warnings
 from solvers.pyvrp_v2_solver import solve_hgs_adc, hgs_adc_manifest
 
 from services.evaluation_service import (
@@ -77,6 +78,8 @@ async def analyze_quantum_route_v2(_request: RoutingRequestStd) -> Dict[str, Any
         "instance_name": request.instance_name,
         "analysis": viability,
         "supported_backends": sorted(SUPPORTED_BACKENDS),
+        # El gateway suma estos avisos a su informe de /validate (DI-20).
+        "warnings": quantum_viability_warnings(viability),
     }
 
 

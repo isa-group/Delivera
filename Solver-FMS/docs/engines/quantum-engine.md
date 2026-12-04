@@ -24,7 +24,7 @@ image, dependencies, port and health check. The `quantum-engine` service in
 | --- | --- | --- |
 | GET | `/health` | Service details and supported backends; used by the Docker health check and the gateway's probe |
 | POST | `/api/v1/quantum-routing/analyze` | Initial viability filter on a `cqvrp` request, without solving |
-| POST | `/api/v2/quantum-routing/analyze` | The same filter on a Delivera request, translated by the adapter |
+| POST | `/api/v2/quantum-routing/analyze` | The same filter on a Delivera request, translated by the adapter, plus a `warnings` array for the gateway's validation |
 | POST | `/api/v1/quantum-routing/solve` | Solves a `cqvrp` request and returns routes and metrics |
 | POST | `/api/v2/QISKIT/solve` | Solves a Delivera request on the Qiskit backend, reading the options from `parameters` |
 | POST | `/api/v2/DWAVE/solve` | Solves a Delivera request on the D-Wave backend, reading the options from `parameters` |
@@ -55,6 +55,11 @@ validates those parameters like any other solver's. Each block declares the engi
 - **Analysis.** `POST /api/v1/fms/routing/analyze` with `solverType` `QISKIT` or `DWAVE` forwards
   the problem to `/api/v2/quantum-routing/analyze` and returns the initial viability filter
   untouched. The routes wizard uses it to show the quantum viability of each group.
+- **Validation.** `POST /api/v1/fms/routing/validate` with `solverType` `QISKIT` or `DWAVE` also
+  calls that analysis. When the filter rejects the problem, the v2 analysis carries a
+  `QUANTUM_NOT_VIABLE` entry in its top-level `warnings` array, which the gateway merges into its
+  report. It is a warning and never an error: the engine still solves the problem with the
+  classical fallback (PyVRP). The filter is the same for both solvers and does not count qubits.
 - **Solving.** `POST /api/v1/fms/routing/solve` sends the problem to the solver's `/api/v2/*`
   endpoint. The response keeps the engine's `solverUsed` (for example
   `"IBM Quantum / BSC Simulator"` or `"D-Wave Leap Hybrid Solver"`), which is not a `TypeSolver`
