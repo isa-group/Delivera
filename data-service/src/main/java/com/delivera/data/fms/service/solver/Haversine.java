@@ -1,4 +1,4 @@
-package com.delivera.data.fms.service;
+package com.delivera.data.fms.service.solver;
 
 public class Haversine {
 

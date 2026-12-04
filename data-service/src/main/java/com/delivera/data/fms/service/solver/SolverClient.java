@@ -1,9 +1,12 @@
-package com.delivera.data.fms.service;
+package com.delivera.data.fms.service.solver;
 
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
 import com.delivera.client.core.SmartMicroserviceClient;
@@ -66,6 +69,22 @@ public class SolverClient {
         .block();
     }
     
+
+    public Map<String, Object> analyze(RoutingRequest request) {
+        Integer timeout = getSolverTimeout(request);
+        return client.request()
+        .url(fmsRoutingBaseUrl+"/api/v1/fms/routing/analyze")
+        .method(HttpMethod.POST)
+        .body(request)
+        .http()
+        .failOn4xx(false)
+        .failOn5xx(false)
+        .retry(RETRIES)
+        .timeout(timeout)
+        .log()
+        .executeBasicRequest(new ParameterizedTypeReference<Map<String, Object>>() {})
+        .block();
+    }
 
     private Integer getSolverTimeout(RoutingRequest request) {
         TypeSolver solver = request.solverType();

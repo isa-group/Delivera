@@ -1,4 +1,4 @@
-package com.delivera.data.fms.service;
+package com.delivera.data.fms.service.solver;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.delivera.data.fms.dto.solver.cluster.Cluster;
 import com.delivera.data.fms.dto.solver.cluster.ClusterConfig;
 import com.delivera.data.fms.dto.solver.cluster.DbscanResult;
+import com.delivera.data.fms.dto.solver.context.RoutingContext;
 import com.delivera.data.fms.dto.solver.data.CustomerDto;
 import com.delivera.data.fms.dto.solver.data.DepotDto;
 
@@ -21,6 +22,17 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class FmsClusterService {
+
+    public DbscanResult cluster(ClusterConfig config ,RoutingContext context) {
+
+        return clusterClients(
+            config, 
+            context.getCustomers(),
+             context.getDepots(), 
+             context.getMatrix()
+        );
+
+    }
 
 
     public DbscanResult clusterClients(
