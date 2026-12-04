@@ -3,7 +3,7 @@ package com.delivera.data.fms.dto.solver.cluster;
 import java.util.List;
 
 import com.delivera.data.fms.dto.solver.data.CustomerDto;
-import com.delivera.data.fms.service.Haversine;
+import com.delivera.data.fms.service.matrix.HaversineDistanceMatrixStrategy.Haversine;
 
 import lombok.Getter;
 import lombok.Setter;
