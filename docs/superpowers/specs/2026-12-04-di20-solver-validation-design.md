@@ -101,8 +101,12 @@ Engine, only when it declares `analyze-path` (`/validate` only, see below):
 - The quantum engine's `/api/v2/quantum-routing/analyze` adds a
   `QUANTUM_NOT_VIABLE` warning when its filter fails ("it will run on the classical
   fallback"). It is never an error, per the anti-goal above.
-- If the engine cannot be reached or times out, the report gets an
+- If the engine cannot be reached, times out or answers 5xx, the report gets an
   `ENGINE_ANALYSIS_UNAVAILABLE` warning; `/validate` still answers 200.
+- Amended after the final review: a 4xx from the engine means it refused the problem
+  and `/solve` would fail too, so it is an `ENGINE_REJECTED_REQUEST` error. The capacity
+  checks are skipped when some depot has no vehicles, because the engines treat such a
+  depot as unlimited.
 
 ### `solve`
 

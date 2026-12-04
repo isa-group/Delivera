@@ -15,6 +15,8 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Responde si un solver puede resolver un problema con unos parametros, sin
@@ -54,26 +56,50 @@ public class SolverValidator {
                 engine = dispatcher.analyze(request);
                 errors.addAll(engineIssues(engine.get("errors")));
                 warnings.addAll(engineIssues(engine.get("warnings")));
-            } catch (EngineUnavailableException | WebClientResponseException ex) {
+            } catch (WebClientResponseException ex) {
+                // Solo el codigo HTTP: el mensaje de WebClient incluye la URL interna del motor.
+                log.warn("Analysis of solver {} answered {}: {}", type, ex.getStatusCode(),
+                        ex.getResponseBodyAsString());
+                if (ex.getStatusCode().is4xxClientError()) {
+                    // El motor se alcanzo y rechazo el problema: /solve fallaria igual.
+                    errors.add(new ValidationIssue(ValidationIssue.ENGINE_REJECTED_REQUEST,
+                            "The " + type + " engine rejected the problem with status " + ex.getStatusCode().value()));
+                } else {
+                    warnings.add(unavailable(type, "status " + ex.getStatusCode().value()));
+                }
+            } catch (EngineUnavailableException ex) {
                 log.warn("Analysis of solver {} unavailable: {}", type, ex.getMessage());
-                warnings.add(new ValidationIssue(ValidationIssue.ENGINE_ANALYSIS_UNAVAILABLE,
-                        "The " + type + " engine could not analyse the problem: " + ex.getMessage()));
+                warnings.add(unavailable(type, "the engine could not be reached"));
             }
         }
 
         return ValidationReport.of(type, errors, warnings, engine);
     }
 
+    private static ValidationIssue unavailable(TypeSolver type, String reason) {
+        return new ValidationIssue(ValidationIssue.ENGINE_ANALYSIS_UNAVAILABLE,
+                "The " + type + " engine could not analyse the problem: " + reason);
+    }
+
     /**
      * Ningun motor CVRP parte una entrega, asi que un cliente que pide mas de lo que
      * carga el mayor vehiculo no tiene solucion. Superar la capacidad total de la
      * flota solo es un aviso: random y greedy hacen varios viajes por vehiculo.
-     * Sin vehiculos declarados no hay nada que comprobar.
+     * Sin vehiculos no hay nada que comprobar, y tampoco si algun deposito no tiene
+     * ninguno: los motores tratan ese deposito como de capacidad y flota ilimitadas.
      */
     private static void checkCapacity(RoutingRequest request, List<ValidationIssue> errors,
                                       List<ValidationIssue> warnings) {
         List<VehicleDto> vehicles = request.vehicles();
         if (vehicles == null || vehicles.isEmpty()) {
+            return;
+        }
+        Set<String> depotsWithVehicles = vehicles.stream()
+                .map(VehicleDto::startDepotId)
+                .collect(Collectors.toSet());
+        boolean someDepotUnlimited = request.depots().stream()
+                .anyMatch(depot -> !depotsWithVehicles.contains(depot.id()));
+        if (someDepotUnlimited) {
             return;
         }
 

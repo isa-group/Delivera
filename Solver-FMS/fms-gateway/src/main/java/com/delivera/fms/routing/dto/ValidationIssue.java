@@ -22,6 +22,7 @@ public record ValidationIssue(
     public static final String PARAMETER_INVALID = "PARAMETER_INVALID";
     public static final String PARAMETER_OUT_OF_RANGE = "PARAMETER_OUT_OF_RANGE";
     public static final String CUSTOMER_DEMAND_EXCEEDS_CAPACITY = "CUSTOMER_DEMAND_EXCEEDS_CAPACITY";
+    public static final String ENGINE_REJECTED_REQUEST = "ENGINE_REJECTED_REQUEST";
 
     // Avisos: se puede resolver, pero conviene saberlo.
     public static final String PARAMETER_UNKNOWN = "PARAMETER_UNKNOWN";

@@ -197,6 +197,45 @@ class SolverValidatorTest {
         assertThat(codes(unreachable.warnings())).containsExactly(ValidationIssue.ENGINE_ANALYSIS_UNAVAILABLE);
     }
 
+    @Test
+    void engineRefusingTheRequestIsAnError() {
+        analyzeStatus = 422;
+
+        ValidationReport report = validator.validate(
+                request(TypeSolver.HGS, vehicles(100), customers(10), null), true);
+
+        assertThat(report.solvable()).isFalse();
+        assertThat(codes(report.errors())).containsExactly(ValidationIssue.ENGINE_REJECTED_REQUEST);
+        assertThat(report.errors().get(0).message()).contains("422").doesNotContain("http://");
+    }
+
+    @Test
+    void engineFailureMessageDoesNotExposeItsUrl() {
+        analyzeStatus = 500;
+
+        ValidationReport report = validator.validate(
+                request(TypeSolver.HGS, vehicles(100), customers(10), null), true);
+
+        assertThat(report.warnings().get(0).message()).contains("500").doesNotContain("http://");
+    }
+
+    @Test
+    void depotWithoutVehiclesLiftsTheCapacityLimit() {
+        // Los motores tratan un deposito sin vehiculos como de capacidad ilimitada.
+        RoutingRequest request = new RoutingRequest("P",
+                List.of(new DepotDto("D1", 0.0, 0.0, 0, null), new DepotDto("D2", 5.0, 5.0, 1, null)),
+                List.of(new CustomerDto("C1", 150, 1.0, 1.0, 2, null)),
+                vehicles(100),
+                new double[3][3],
+                TypeSolver.GREEDY,
+                null);
+
+        ValidationReport report = validator.validate(request, true);
+
+        assertThat(report.errors()).isEmpty();
+        assertThat(report.warnings()).isEmpty();
+    }
+
     private static List<String> codes(List<ValidationIssue> issues) {
         return issues.stream().map(ValidationIssue::code).toList();
     }

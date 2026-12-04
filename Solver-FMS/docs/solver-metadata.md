@@ -116,15 +116,21 @@ whatever the verdict, **400** when the request is malformed (inconsistent matrix
 | `PARAMETER_REQUIRED` | error | A required parameter with neither value nor default |
 | `PARAMETER_INVALID` | error | A value that does not convert to the declared type |
 | `PARAMETER_OUT_OF_RANGE` | error | A numeric value outside `min`/`max` |
-| `CUSTOMER_DEMAND_EXCEEDS_CAPACITY` | error | A customer demands more than the largest vehicle carries; no engine splits deliveries. Only checked when vehicles are sent |
+| `CUSTOMER_DEMAND_EXCEEDS_CAPACITY` | error | A customer demands more than the largest vehicle carries; no engine splits deliveries |
 | `FLEET_CAPACITY_EXCEEDED` | warning | Total demand above the sum of vehicle capacities. Only a warning because random and greedy repeat trips per vehicle |
+
+Both capacity checks only run when vehicles are sent and every depot has at least one of them: the
+engines treat a depot without vehicles as having unlimited capacity and fleet.
 
 When the solver declares an `analyze-path`, `/validate` also asks the engine and returns its answer
 untouched in `engine`. If that answer carries `errors` or `warnings` arrays of `{code, message}`, they
 are merged into the report; entries without both fields are ignored. This is how an engine adds its
 own checks without the gateway knowing its internals: the quantum engine reports
-`QUANTUM_NOT_VIABLE` this way. If the engine cannot be reached, the report gets an
-`ENGINE_ANALYSIS_UNAVAILABLE` warning and still answers 200.
+`QUANTUM_NOT_VIABLE` this way. If the engine answers with a 4xx status it was reached and refused
+the problem, so `/solve` would fail too: the report gets an `ENGINE_REJECTED_REQUEST` error. If it
+cannot be reached, times out or answers 5xx, the report gets an `ENGINE_ANALYSIS_UNAVAILABLE`
+warning. Either way `/validate` answers 200, and the messages carry only the HTTP status, never the
+engine's internal URL.
 
 `/solve` runs the gateway checks before dispatching. With errors it answers **422** with the same
 report and does not call the engine; warnings are only logged. It does not ask the engine for its
