@@ -74,9 +74,14 @@ It happens in `EngineDispatcher`, before sending the problem to the engine:
 2. One not declared by the solver is discarded with a log warning.
 3. One whose value does not match its type (not a number, decimals while being `INTEGER`, not
    `true`/`false` while being `BOOLEAN`), or that falls outside `min`/`max`,
-   returns **400**. A `12.7` on `populationSize` is rejected instead of truncated to 12: the engine
+   is rejected. A `12.7` on `populationSize` is rejected instead of truncated to 12: the engine
    must not run a configuration nobody asked for.
-4. A `required` one with neither default nor sent value returns **400**.
+4. A `required` one with neither default nor sent value is rejected.
+
+On `POST /api/v1/fms/routing/solve` a rejection answers **422** with the validation report (see
+[Validation before solving](#validation-before-solving)). Solving a stored instance
+(`StandardInstanceClient`) does not go through that check and still answers **400** with the first
+error.
 
 An optional parameter without a default is left out of the resolved map. This applies to
 `QISKIT.quantumTimeoutSeconds`: omission lets the engine choose its adaptive budget. Sending an
@@ -85,6 +90,46 @@ explicit value overrides it. The contract adapter must preserve that omission.
 The engine therefore always receives the complete configuration. It lives in the dispatcher and not
 in the controller because it is an invariant: any entry path (direct request or instance load)
 reaches the engine with the same contract.
+
+## Validation before solving
+
+`POST /api/v1/fms/routing/validate` answers "can this solver solve this problem with these
+parameters?" without solving it (DI-20). It takes the same body as `/solve` and answers **200**
+whatever the verdict, **400** when the request is malformed (inconsistent matrix or indices) and
+**404** when the solver is not registered or is switched off.
+
+```json
+{
+  "solverType": "GENETIC",
+  "solvable": false,
+  "errors":   [{ "code": "PARAMETER_OUT_OF_RANGE", "message": "Parameter 'populationSize' of solver GENETIC is 5 but minimum is 10" }],
+  "warnings": [{ "code": "PARAMETER_UNKNOWN", "message": "Solver GENETIC does not declare parameter 'foo'; it will be ignored" }],
+  "engine": null
+}
+```
+
+`solvable` is true when there are no errors. The gateway runs these checks for every solver:
+
+| Code | Level | Rule |
+|------|-------|------|
+| `PARAMETER_UNKNOWN` | warning | A parameter the solver does not declare; it is ignored |
+| `PARAMETER_REQUIRED` | error | A required parameter with neither value nor default |
+| `PARAMETER_INVALID` | error | A value that does not convert to the declared type |
+| `PARAMETER_OUT_OF_RANGE` | error | A numeric value outside `min`/`max` |
+| `CUSTOMER_DEMAND_EXCEEDS_CAPACITY` | error | A customer demands more than the largest vehicle carries; no engine splits deliveries. Only checked when vehicles are sent |
+| `FLEET_CAPACITY_EXCEEDED` | warning | Total demand above the sum of vehicle capacities. Only a warning because random and greedy repeat trips per vehicle |
+
+When the solver declares an `analyze-path`, `/validate` also asks the engine and returns its answer
+untouched in `engine`. If that answer carries `errors` or `warnings` arrays of `{code, message}`, they
+are merged into the report; entries without both fields are ignored. This is how an engine adds its
+own checks without the gateway knowing its internals: the quantum engine reports
+`QUANTUM_NOT_VIABLE` this way. If the engine cannot be reached, the report gets an
+`ENGINE_ANALYSIS_UNAVAILABLE` warning and still answers 200.
+
+`/solve` runs the gateway checks before dispatching. With errors it answers **422** with the same
+report and does not call the engine; warnings are only logged. It does not ask the engine for its
+analysis: the quantum engine already applies its filter while solving, and its verdict is only a
+warning.
 
 ## Health cache
 
@@ -151,7 +196,7 @@ An engine with other paths declares them in the same block:
 | --- | --- | --- |
 | `path` | `/api/v1/engine/solve` | Where the gateway sends the problem to solve |
 | `health-path` | `/actuator/health` | What the health probe calls |
-| `analyze-path` | not set | Analysis without solving, behind `POST /api/v1/fms/routing/analyze`. Without it, that endpoint answers 400 for the solver |
+| `analyze-path` | not set | Analysis without solving, behind `POST /api/v1/fms/routing/analyze`, and merged into `POST /api/v1/fms/routing/validate`. Without it, `/analyze` answers 400 for the solver |
 
 The Python engine of the quantum line uses all three: `/health` for its health, and its own paths
 for solving (`HGS`) and analysing (`QISKIT` and `DWAVE`).
