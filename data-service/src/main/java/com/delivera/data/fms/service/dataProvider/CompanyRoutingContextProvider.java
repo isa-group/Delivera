@@ -1,6 +1,7 @@
 package com.delivera.data.fms.service.dataProvider;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -49,10 +50,10 @@ public class CompanyRoutingContextProvider implements RoutingContextProvider {
     @Override
     public RoutingContext enrich(RoutingContext context) {
         RoutingContext newContext = context;
-        if (context.getStage().equals(RoutingStage.ALL)) {
-                newContext = getNotClusteredContext(newContext);
-        } else if (context.getStage().equals(RoutingStage.SUBSET)) {
-                newContext = getClusteredContext(newContext);
+        if (RoutingStage.ALL.equals(context.getStage())) {
+            newContext = getNotClusteredContext(newContext);
+        } else if (RoutingStage.SUBSET.equals(context.getStage())) {
+            newContext = getClusteredContext(newContext);
         } else {
             throw new IllegalArgumentException(
                 "No RoutingStage registered for type: " + context.getStage()
@@ -154,6 +155,37 @@ public class CompanyRoutingContextProvider implements RoutingContextProvider {
 
         return context;
     }
+
+     @Override
+    public void validate(RoutingContext context) throws IllegalArgumentException {
+        List<String> errors = new ArrayList<>();
+        String reference = "COMPANY CONTEXT PROVIDER";
+        
+        if (context.getCompanyId() == null) {
+            errors.add(reference+": A COMPANY ID IS REQUIRED");
+        }
+
+        if (context.getStage() == null) {
+            errors.add(reference+":STAGE IS REQUIRED");
+        }
+        
+        boolean subsetStage = RoutingStage.SUBSET.equals(context.getStage());
+        boolean hasDepots = context.getDepotIds() != null;
+        boolean hasCustomers = context.getCustomerIds() != null;
+
+        if (subsetStage && !hasDepots) {
+            errors.add(reference+": DEPOT IDS MUST NOT BE NULL");
+        }
+
+        if (subsetStage && !hasCustomers) {
+            errors.add(reference+": CUSTOMER IDS MUST NOT BE NULL");
+        }
+
+        if (errors.isEmpty()) return;
+
+        throw new IllegalArgumentException(String.join(", ", errors));
+    }
+
 
     
     

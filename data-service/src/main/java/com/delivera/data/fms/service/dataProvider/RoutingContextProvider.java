@@ -9,4 +9,6 @@ public interface RoutingContextProvider {
 
     RoutingContext enrich(RoutingContext context);
 
+    void validate(RoutingContext context) throws IllegalArgumentException;
+
 }
