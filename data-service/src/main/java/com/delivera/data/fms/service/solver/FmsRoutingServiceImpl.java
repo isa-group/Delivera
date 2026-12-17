@@ -305,12 +305,6 @@ public class FmsRoutingServiceImpl implements FmsRoutingService {
         );
 
         return solverClient.solve(request);
-        /*return fmsRoutingClient.post()
-                .uri("/api/v1/fms/routing/solve")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
-                .retrieve()
-                .body(RoutingResponse.class);*/
     }
 
     @Override
@@ -462,26 +456,6 @@ public class FmsRoutingServiceImpl implements FmsRoutingService {
         }).toList();
     }
 
-
-    private static double[][] buildEuclideanDistanceMatrix(List<Coordinates> coordinates) {
-        int n = coordinates.size();
-        double[][] matrix = new double[n][n];
-    
-        for (int i = 0; i < n; i++) {
-            Coordinates a = coordinates.get(i);
-    
-            for (int j = 0; j < n; j++) {
-                Coordinates b = coordinates.get(j);
-    
-                double dx = a.getLng() - b.getLng();
-                double dy = a.getLat() - b.getLat();
-    
-                matrix[i][j] = Math.sqrt(dx * dx + dy * dy);
-            }
-        }
-    
-        return matrix;
-    }
     
     private  RoutingRequest buildRequest(
         List<CustomerDto> customerDtos,
