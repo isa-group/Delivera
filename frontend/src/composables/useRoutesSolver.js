@@ -1,9 +1,11 @@
 import { useI18n } from "vue-i18n"
 import { useSelections } from "./useSelections"
-import { computed, ref, watch } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { useLoad } from "./useLoad"
 import { useServices } from "./useServices"
 import { addlayer, initSolverLayer } from "./useDeliveraMap"
+import { icon } from "leaflet"
+import { useParamBuilder } from "./useParamBuilder"
 
 export function useRoutesSolver(
     {
@@ -29,20 +31,106 @@ export function useRoutesSolver(
         selectOnlyOne,
         toggleSelection
     } = useSelections()
-    const {post} = useLoad()
+    const {post, executeLoad} = useLoad()
     const dataApi = useServices('data-service')
     const routesBySolver = ref({})
 
     const routesByCluster =ref({})
 
-    const routesErrorBySolver = ref({})
+    const {build} = useParamBuilder()
+
+    const paramsErrors = ref([])
+    const routesErrors = ref([])
     const showCatalog = ref(false)
 
     const slotRows = computed(() => setSlotRows())
 
+    const userSolvers = ref([])
+
+    const errorLoadingUserSolvers = ref('')
+
+    const solverParams = ref([]) 
+
+    watch(userSolvers, () => {
+        const transformParam =  parameter => 
+            {
+                const tmp = {
+                    ...parameter,
+                    type: parameter.type === "DECIMAL" ? "NUMBER" : parameter.type,
+                    minimum:  parameter.min,
+                    maximum:  parameter.max,
+                    default: parameter.defaultValue ?? parameter.min ?? parameter.max,
+                    value: parameter.defaultValue ?? parameter.min ?? parameter.max,
+                    enabled: true
+                }
+
+                if (parameter?.values?.length > 0) {
+                    tmp['enum'] = parameter.values
+                }
+             
+                return tmp
+            }
+
+        const paramsBySolver = {}
+        for (const solverInfo of userSolvers.value) {
+            const params = []
+            for (const param of solverInfo.parameters || []) {
+                const transformedParam = transformParam(param)
+                params.push(transformedParam)
+            }
+            const normalizedParams = build(params)
+            const tmpParamsErrors = [
+                ...paramsErrors.value
+            ]
+            normalizedParams.errors.forEach(error => {
+                    tmpParamsErrors.push({
+                        source: "paramsNormalization",
+                        error: error
+                    })
+                }
+            )
+            paramsErrors.value = tmpParamsErrors
+            paramsBySolver[solverInfo?.solver] = normalizedParams.params
+        }
+     
+       
+
+        solverParams.value =  Object.entries(paramsBySolver)
+
+    })
+
+
+    function updateSolverValues(solver, values) {
+        const tmp = [...solverParams.value]
     
+        const entry = tmp.find(([name]) => name === solver)
     
-    const solvers = [
+        if (!entry) {
+            return
+        }
+    
+        const [, params] = entry
+    
+        params.forEach(param => {
+            if (values[param.name] !== undefined) {
+                param.value = values[param.name]
+            }
+        })
+    }
+
+    
+
+    onMounted(() => {
+        executeLoad(
+            dataApi, 
+            "/fms/routing/available/solvers", 
+            userSolvers, 
+            errorLoadingUserSolvers
+        )
+
+    })
+
+    const allSolvers = [
         {
             id:1,
             name: t("routes.solvers.GREEDY.name"),
@@ -73,8 +161,19 @@ export function useRoutesSolver(
             description: t("routes.solvers.DWAVE.description"),
             icon: "pi pi-cloud",
             type: "DWAVE"
+        }, {
+            id: 6,
+            name: t("routes.solvers.HGS.name"),
+            description: t("routes.solvers.HGS.description"),
+            icon: "pi pi-slack",
+            type: "HGS"
         }
+
     ]
+    
+    const solvers = computed(() => {  
+        return allSolvers.filter(solver => userSolvers.value?.has?.(solver.type.toLowerCase()) )
+    })
 
     const translateSolver = {
         "GREEDY":"GREEDY",
@@ -82,6 +181,7 @@ export function useRoutesSolver(
         "ANNEALING": "ANNEALING",
         "QISKIT": "QISKIT",
         "DWAVE": "DWAVE",
+        "HGS":"HGS"
     }
     
     function getSolverNames() {
@@ -112,7 +212,74 @@ export function useRoutesSolver(
         return routesBySolver.value[solverType]
     }
 
+    function getSolverParamsValues(solver) {
+        const normalizedParams = solverParams.value.find(([_name,]) => _name === solver)?.[1] || []
+
+        return [...normalizedParams].reduce((acc, param) => {
+            acc[param.name] = param.value
+            return acc
+        },{})
+    }
+
+
     async function executeSlots({data,layersBySolver , drawFunction = () => {}, urlBase = undefined}) {
+        const promises = []
+        const drawPromises = []
+        getSolverNames().forEach(name => initSolverLayer(name, layersBySolver) )
+        const {
+            customers,
+            depots
+        } = data.value
+
+        for (const slotRow of slotRows.value) {
+            const solversSelected = []
+            const instance = slotRow.instance
+            const payload = {
+                customers: Array.from(instance.customers),
+                depots: Array.from(instance.depots)
+            };
+            
+            getSolverNames().forEach(name => {
+                if (slotRow[name]) {
+                    const body = {...payload, parameters:getSolverParamsValues(name) }
+                    console.log(body)
+                    let promise = promiseExecuteSolver(slotRow.id, body, name, urlBase).then(() => {
+                        const slotResult = routesByCluster.value[slotRow.id]
+                        if (slotResult) {
+                            console.log(slotResult,name)
+                            const solution = [...slotResult].find((entry) => {
+                                console.log(entry?.solver, name, entry?.solver  === name)
+                                return entry?.solver  === name
+                            })?.solution
+                            console.log(solution)
+                            if (solution){
+                                drawPromises.push(
+                                    drawFunction({
+                                        routes: solution.routes,
+                                        customers: customers,
+                                        depots: depots, 
+                                        solverType: name, 
+                                        slotId: slotRow.id
+                                    })
+                                )
+                            }
+                        }
+                    })
+                    promises.push(promise)
+                }
+            })
+        }
+
+        //await Promise.all(promises)
+        //await Promise.all(drawPromises)
+        // ALL PROMISES EXECUTED
+    }
+
+
+
+
+
+    async function executeSlotsV1({data,layersBySolver , drawFunction = () => {}, urlBase = undefined}) {
         const promises = []
         getSolverNames().forEach(name => initSolverLayer(name, layersBySolver) )
         
@@ -126,6 +293,8 @@ export function useRoutesSolver(
             
             getSolverNames().forEach(name => {
                 if (slotRow[name]) {
+                    payload['parameters'] = getSolverParamsValues(name)
+
                     promises.push(promiseExecuteSolver(slotRow.id, payload, name, urlBase))
                 }
             })
@@ -159,6 +328,7 @@ export function useRoutesSolver(
     
 
     
+    
 
     async function  promiseExecuteSolver(
         slotId, 
@@ -172,7 +342,7 @@ export function useRoutesSolver(
                 `${urlBase}?solverType=${translateSolver[solverType]}`,
                 instance,
                 routesByCluster,
-                routesErrorBySolver,
+                routesErrors,
                 null,
                 (data) => {
 
@@ -183,14 +353,24 @@ export function useRoutesSolver(
                     newRoutes[slotId].push({solver: solverType, solution: data})
                     
                     return newRoutes
+                },
+                (error) => {
+                    routesErrors.value = [
+                        ... routesErrors.value,
+                        {
+                            source: "executingSolvers",
+                            error: `SOLVER ${solverType} ERROR: ${error} `
+                        }
+                    ]
                 }
             )
         }else {
             // TODO: HANDLE ERRORS
-            routesErrorBySolver.value = {
-                ...routesErrorBySolver.value,
-                [solverType]: "NO SOLVER TYPE AVAILABLE"
-            }
+            routesErrors.value = [... routesErrors.value, {
+                    source: `availableSolvers`,
+                    error:`NO SOLVER TYPE AVAILABLE: ${solverType}`
+                }  
+            ]
             return () => {}
         }
         
@@ -199,7 +379,7 @@ export function useRoutesSolver(
 
     function forExistingSelectedSolvers(executeFunction) {
         for (const id of selections.value) {
-            const solver = solvers.find(_solver => _solver.id === id)
+            const solver = solvers.value.find(_solver => _solver.id === id)
             if (solver.type) {
                 executeFunction(solver)
             }
@@ -294,9 +474,10 @@ export function useRoutesSolver(
     function disableSelection(slotId,solverName) {
         const slot = slotRows.value.find(slot => slot.id === slotId)
         let disable = true
-        if (isComparisonMode()) {
+        if (isComparisonMode() && userSolvers.value?.has(solverName?.toLowerCase())) {
             disable = false
         } else if (isCustomMode()) {
+            // TODO
             let anyActive = ""
             for (const name of getSolverNames()) {
                 if (slot[name]) {
@@ -319,11 +500,14 @@ export function useRoutesSolver(
     return {
         selectedSolversId: selections,
         solvers,
+        allSolvers,
         showCatalog,
         routesBySolver,
-        routesErrorBySolver,
+        routesErrors,
+        paramsErrors,
         slotRows,
         routesByCluster,
+        solverParams,
         selectSolver,
         showSolverSelector,
         promiseExecuteSolver,
@@ -332,6 +516,7 @@ export function useRoutesSolver(
         getSolverNames,
         disableSelection,
         executeSlots,
-        getSolverDistance
+        getSolverDistance,
+        updateSolverValues
     }
 }

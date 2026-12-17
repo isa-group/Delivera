@@ -2,13 +2,11 @@ package com.delivera.data.fms.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,21 +19,27 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
 
 import com.delivera.client.config.properties.SecurityUtils;
-import com.delivera.data.fms.dto.ClusterConfig;
-import com.delivera.data.fms.dto.DbscanResult;
-import com.delivera.data.fms.dto.DeliveryWindow;
-import com.delivera.data.fms.dto.InstanceCatalog;
-import com.delivera.data.fms.dto.RoutingRequest;
-import com.delivera.data.fms.dto.RoutingResponse;
-import com.delivera.data.fms.dto.SolveClusterRequest;
-import com.delivera.data.fms.dto.TypeSolver;
-import com.delivera.data.fms.service.FmsRoutingService;
+import com.delivera.data.fms.dto.solver.info.TypeSolver;
+import com.delivera.data.fms.dto.solver.Instance.InstanceCatalog;
+import com.delivera.data.fms.dto.solver.cluster.ClusterConfig;
+import com.delivera.data.fms.dto.solver.cluster.DbscanResult;
+import com.delivera.data.fms.dto.solver.cluster.DeliveryWindow;
+import com.delivera.data.fms.dto.solver.request.RoutingRequest;
+import com.delivera.data.fms.dto.solver.request.RoutingResponse;
+import com.delivera.data.fms.dto.solver.request.SolveClusterRequest;
+import com.delivera.data.fms.dto.solver.request.SolveInstanceClusterRequest;
+import com.delivera.data.fms.service.FmsOrchestrator;
+import com.delivera.data.fms.service.solver.FmsRoutingService;
+
 
 @ExtendWith (MockitoExtension.class)
 class FmsRoutingControllerTest {
 
         @Mock 
         private FmsRoutingService fmsRoutingService;
+
+        @Mock
+        private FmsOrchestrator orchestrator;   
 
         @Mock
         private SecurityUtils securityUtils;
@@ -60,18 +64,15 @@ class FmsRoutingControllerTest {
                                 List.of(),
                                 List.of(),
                                 new double[0][0],
-                                null
+                                null, 
+                                Map.of()
                         );
 
                 when(securityUtils.getCurrentCompanyId())
                         .thenReturn(companyId);
 
-                when(fmsRoutingService.getRoutingRequestForCompany(
-                        companyId,
-                        null,
-                        true,
-                        false
-                )).thenReturn(request);
+                when(orchestrator.fetchData(any()))
+                        .thenReturn(request);
 
                 ResponseEntity<RoutingRequest> response =
                         controller.data();
@@ -94,19 +95,16 @@ class FmsRoutingControllerTest {
                                 List.of(),
                                 List.of(),
                                 new double[0][0],
-                                null
+                                null,
+                                Map.of()
                         );
 
                 when(securityUtils.getCurrentCompanyId())
                         .thenReturn(companyId);
 
-                when(fmsRoutingService.coreCreateRequest(
-                        companyId,
-                       null,
-                        window,
-                        true,
-                        false
-                )).thenReturn(request);
+
+                when(orchestrator.fetchData(any()))
+                        .thenReturn(request);
 
                 ResponseEntity<RoutingRequest> response =
                         controller.data(
@@ -141,12 +139,13 @@ class FmsRoutingControllerTest {
                                 List.of(),
                                 List.of(),
                                 new double[0][0],
-                                null
+                                null, 
+                                Map.of()
                         );
-
-                when(fmsRoutingService.getInstance(any(), any(), anyBoolean()))
+                
+                when(orchestrator.fetchData(any()))
                         .thenReturn(request);
-
+                
                 ResponseEntity<RoutingRequest> response =
                         controller.benchmarkInstace("A");
 
@@ -171,12 +170,9 @@ class FmsRoutingControllerTest {
                 when(securityUtils.getCurrentCompanyId())
                         .thenReturn(companyId);
 
-                when(fmsRoutingService.clustersForCompany(
-                        companyId,
-                        config,
-                        TypeSolver.GREEDY,
-                        false
-                )).thenReturn(result);
+                when(orchestrator.executeCluster(any(), any()))
+                        .thenReturn(result);
+
 
                 ResponseEntity<DbscanResult> response =
                         controller.cluster(
@@ -206,12 +202,10 @@ class FmsRoutingControllerTest {
                 when(securityUtils.getCurrentCompanyId())
                         .thenReturn(companyId);
 
-                when(fmsRoutingService.clustersForCompany(
-                        eq(companyId),
-                        eq(config),
-                        eq(TypeSolver.GREEDY),
-                        eq(false)
-                )).thenReturn(result);
+                when(orchestrator.executeCluster(any(), any()))
+                        .thenReturn(result);
+
+               
 
                 controller.cluster(
                         TypeSolver.GREEDY,
@@ -240,12 +234,8 @@ class FmsRoutingControllerTest {
                 when(securityUtils.getCurrentCompanyId())
                         .thenReturn(companyId);
 
-                when(fmsRoutingService.solverForCompany(
-                        companyId,
-                        request.getCustomers(),
-                        request.getDepots(),
-                        TypeSolver.GREEDY
-                )).thenReturn(responseExpected);
+                 when(orchestrator.executeSolver(any()))
+                        .thenReturn(responseExpected);
 
                 ResponseEntity<RoutingResponse> response =
                         controller.solveCluster(
@@ -267,13 +257,8 @@ class FmsRoutingControllerTest {
                                 .clusters(List.of())
                                 .build();
 
-                when(
-                        fmsRoutingService.clustersForInstance(
-                                any(),
-                                any(),
-                                any()
-                        )
-                ).thenReturn(result);
+                when(orchestrator.executeCluster(any(), any()))
+                        .thenReturn(result);
 
                 ResponseEntity<DbscanResult> response =
                         controller.clsuterbenchmarkInstace(
@@ -284,11 +269,40 @@ class FmsRoutingControllerTest {
                 assertThat(response.getBody())
                         .isSameAs(result);
 
-                verify(fmsRoutingService)
-                        .clustersForInstance(
-                                "A",
-                                config,
-                               null
-                        );
+        }
+
+        @Test
+        void analyzeCluster_shouldAskTheServiceForTheCompanyCluster() {
+
+                SolveClusterRequest request = new SolveClusterRequest();
+                request.setCustomers(Set.of(UUID.randomUUID()));
+                request.setDepots(Set.of(UUID.randomUUID()));
+                Map<String, Object> analysis = Map.of("analysis", Map.of("is_viable", true));
+
+                when(securityUtils.getCurrentCompanyId()).thenReturn(companyId);
+                when(orchestrator.analyze(any()))
+                        .thenReturn(analysis);
+                
+
+                ResponseEntity<Map<String, Object>> response =
+                        controller.analyzeCluster(TypeSolver.QISKIT, request);
+
+                assertThat(response.getBody()).isSameAs(analysis);
+        }
+
+        @Test
+        void analyzeInstanceCluster_shouldAskTheServiceForTheBenchmarkCluster() {
+
+                SolveInstanceClusterRequest request = new SolveInstanceClusterRequest();
+                request.setCustomers(Set.of("1", "2"));
+                request.setDepots(Set.of("51"));
+                Map<String, Object> analysis = Map.of("analysis", Map.of("is_viable", false));
+
+                 when(orchestrator.analyze(any())).thenReturn(analysis);
+
+                ResponseEntity<Map<String, Object>> response =
+                        controller.analyzeInstanceCluster(TypeSolver.DWAVE, request, "p01");
+
+                assertThat(response.getBody()).isSameAs(analysis);
         }
 }
