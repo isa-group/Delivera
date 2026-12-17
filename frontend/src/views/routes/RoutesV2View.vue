@@ -71,6 +71,7 @@ const {
         getAvailableSlots,
         toggleCatalog,
         showCustomSection,
+        updateSolverValues,
         analyzingViability,
         viabilitySummary,
         viabilityRows,
@@ -628,7 +629,9 @@ const {
                         <ParamsRender
                             :key="solver"
                             :params="params"
+                            @change="newValues => updateSolverValues(solver, newValues)"
                         />
+
                         <div v-if="params.length == 0">
                             {{"EMPTY"}}
                         </div>

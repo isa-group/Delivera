@@ -4,6 +4,7 @@ import { Checkbox, Column, DataTable, DatePicker, Select, Step, StepList, Steppe
 import { useI18n } from 'vue-i18n';
 import OptionsGrid from '../../components/optionsGrid/OptionsGrid.vue';
 import { getLocaleFormat } from '@/composables/useDateRange.js';
+import QuotaUsage from '@/components/quotaUsage/QuotaUsage.vue';
 
 
 
@@ -37,6 +38,7 @@ const {
         fromDate,
         includeNullsFromDate,
         includeNullsToDate,
+        featureContexts,
         selectPhase,
         showGroupDatatable,
         canGoToPhase,
