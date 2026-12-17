@@ -15,6 +15,7 @@ import com.delivera.data.fms.dto.solver.cluster.ClusterConfig;
 import com.delivera.data.fms.dto.solver.cluster.DbscanResult;
 import com.delivera.data.fms.dto.solver.data.CustomerDto;
 import com.delivera.data.fms.dto.solver.data.DepotDto;
+import com.delivera.data.fms.service.solver.FmsClusterService;
 
 @ExtendWith (MockitoExtension.class)
 class FmsClusterServiceTest {
