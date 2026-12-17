@@ -97,11 +97,7 @@ jobs:
     needs: [backend, frontend]
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-    if: >-
-      (github.ref == 'refs/heads/develop' ||
-      github.ref == 'refs/heads/main' ||
-      github.event_name == 'pull_request') &&
-      env.SONAR_TOKEN != '
+    if: (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || github.event_name == 'pull_request') && env.SONAR_TOKEN != '
     steps:
       - uses: actions/checkout@v6
         with:
