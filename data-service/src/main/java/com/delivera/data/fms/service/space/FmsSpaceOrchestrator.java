@@ -50,7 +50,7 @@ public class FmsSpaceOrchestrator {
 
     public Set<String> geUserSolvers(String orgId) {
         Contract contract = spaceClient.contracts.getContract(orgId);
-        System.out.println(contract);
+        
         Set<String> solvers = contract.getSubscriptionAddOns().getOrDefault(service,Map.of())
         .entrySet().stream()
         .filter(kv -> kv.getValue() > 0)
