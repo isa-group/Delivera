@@ -64,7 +64,7 @@ public class CompanyRoutingContextProvider implements RoutingContextProvider {
     }
 
 
-    private RoutingContext getNotClusteredContext(RoutingContext context) {
+    public RoutingContext getNotClusteredContext(RoutingContext context) {
         UUID companyId = context.getCompanyId();
         boolean showAllDepots = context.isShowAllDepots();
         Instant minInstant = RoutingConstants.MIN_DATE;
@@ -114,7 +114,7 @@ public class CompanyRoutingContextProvider implements RoutingContextProvider {
         return context;
     }
 
-    private RoutingContext getClusteredContext(RoutingContext context) {
+    public RoutingContext getClusteredContext(RoutingContext context) {
         UUID companyId = context.getCompanyId();
         Set<UUID> depots = context.getDepotIds();
         Set<UUID> clients = context.getCustomerIds(); 
@@ -161,12 +161,20 @@ public class CompanyRoutingContextProvider implements RoutingContextProvider {
         List<String> errors = new ArrayList<>();
         String reference = "COMPANY CONTEXT PROVIDER";
         
+        if (!source().equals(context.getSource())) {
+            errors.add(
+                reference+
+                ": THE SOURCE DOESN'T MATCH WITH THE CONTEXT: "
+                + context.getStage()
+            );
+        }
+
         if (context.getCompanyId() == null) {
             errors.add(reference+": A COMPANY ID IS REQUIRED");
         }
 
         if (context.getStage() == null) {
-            errors.add(reference+":STAGE IS REQUIRED");
+            errors.add(reference+": STAGE IS REQUIRED");
         }
         
         boolean subsetStage = RoutingStage.SUBSET.equals(context.getStage());

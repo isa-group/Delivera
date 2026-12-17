@@ -6,11 +6,11 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
 import com.delivera.client.core.SmartMicroserviceClient;
 import com.delivera.data.fms.dto.solver.info.TypeSolver;
+import com.delivera.data.fms.dto.solver.Instance.InstanceDetail;
 import com.delivera.data.fms.dto.solver.info.SolverCatalog;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
@@ -96,6 +96,19 @@ public class SolverClient {
         return SOLVER_TIMEOUT;
     }
       
+    public InstanceDetail getInstanceById(String id) {
+        return client.request()
+        .url(fmsRoutingBaseUrl+"/api/v1/fms/instances/"+id)
+        .method(HttpMethod.GET)
+        .http()
+        .failOn4xx(false)
+        .failOn5xx(false)
+        .retry(RETRIES)
+        .timeout(INFO_TIMEOUT)
+        .log()
+        .executeBasicRequest(InstanceDetail.class)
+        .block();
+    }
 
 
 }

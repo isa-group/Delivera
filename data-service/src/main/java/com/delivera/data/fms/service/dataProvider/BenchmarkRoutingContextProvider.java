@@ -6,7 +6,6 @@ import java.util.Set;
 
 
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
 
 import com.delivera.data.fms.dto.solver.Instance.InstanceDetail;
 import com.delivera.data.fms.dto.solver.context.RoutingContext;
@@ -15,6 +14,7 @@ import com.delivera.data.fms.dto.solver.context.RoutingStage;
 import com.delivera.data.fms.dto.solver.data.CustomerDto;
 import com.delivera.data.fms.dto.solver.data.DepotDto;
 import com.delivera.data.fms.dto.solver.data.VehicleProjection;
+import com.delivera.data.fms.service.solver.SolverClient;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class BenchmarkRoutingContextProvider implements RoutingContextProvider {
 
-    private final RestClient fmsRoutingClient;
+    private final SolverClient client;
 
     @Override
     public RoutingSource source() {
@@ -46,13 +46,10 @@ public class BenchmarkRoutingContextProvider implements RoutingContextProvider {
     }
 
 
-    private RoutingContext getNotClusteredContext(RoutingContext context) {
+    public RoutingContext getNotClusteredContext(RoutingContext context) {
         String name = context.getInstanceId();
     
-        InstanceDetail detail = fmsRoutingClient.get()
-                .uri("/api/v1/fms/instances/"+name)
-                .retrieve()
-                .body(InstanceDetail.class);
+        InstanceDetail detail = client.getInstanceById(name);
 
         List<DepotDto> depots = detail.depots();
         List<CustomerDto> customers = detail.customers();
@@ -68,7 +65,7 @@ public class BenchmarkRoutingContextProvider implements RoutingContextProvider {
         return context;
     }
 
-    private RoutingContext getClusteredContext(RoutingContext context) {
+    public RoutingContext getClusteredContext(RoutingContext context) {
         Set<String> depots = context.getBenchmarkDepotIds();
         Set<String> clients = context.getBenchmarkCustomerIds(); 
 
@@ -124,13 +121,21 @@ public class BenchmarkRoutingContextProvider implements RoutingContextProvider {
     public void validate(RoutingContext context) throws IllegalArgumentException {
         List<String> errors = new ArrayList<>();
         String reference = "BENCHMARK CONTEXT PROVIDER";
+
+        if (!source().equals(context.getSource())) {
+            errors.add(
+                reference+
+                ": THE SOURCE DOESN'T MATCH WITH THE CONTEXT: "
+                + context.getStage()
+            );
+        }
         
         if (context.getInstanceId() == null) {
             errors.add(reference+": AN INSTANCE ID IS REQUIRED");
         }
 
         if (context.getStage() == null) {
-            errors.add(reference+":STAGE IS REQUIRED");
+            errors.add(reference+": STAGE IS REQUIRED");
         }
         
         boolean subsetStage = RoutingStage.SUBSET.equals(context.getStage());

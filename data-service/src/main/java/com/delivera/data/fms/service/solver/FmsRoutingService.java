@@ -15,6 +15,7 @@ import com.delivera.data.fms.dto.solver.request.RoutingResponse;
 
 public interface FmsRoutingService {
 
+    @Deprecated(forRemoval = false)
     /** Analisis previo (sin resolver) de un subconjunto de la empresa con el solver indicado. */
     Map<String, Object> analyzeForCompany(
         UUID companyId,
@@ -23,11 +24,12 @@ public interface FmsRoutingService {
         TypeSolver solverType
     );
 
+    @Deprecated(forRemoval = false)
     /** Analisis previo (sin resolver) de un subconjunto de una instancia benchmark. */
     Map<String, Object> analyzeForInstance(String name, Set<String> customers, Set<String> depots, TypeSolver solverType);
 
 
-
+    @Deprecated(forRemoval = false)
     RoutingResponse solverForCompany(
         UUID companyId, 
         Set<UUID> customers, 
@@ -37,7 +39,7 @@ public interface FmsRoutingService {
 
     InstanceCatalog getInstanceSummaries();
 
-    
+    @Deprecated(forRemoval = false)
     RoutingRequest coreCreateRequest( 
         UUID companyId, 
         TypeSolver solverType,
@@ -46,6 +48,7 @@ public interface FmsRoutingService {
         Boolean buildMatrix
     );
     
+    @Deprecated(forRemoval = false)
     RoutingRequest getRoutingRequestForCompany(
         UUID companyId, 
         TypeSolver solverType, 
@@ -53,7 +56,7 @@ public interface FmsRoutingService {
         Boolean buildMatrix 
     );
 
-
+    @Deprecated(forRemoval = false)
     DbscanResult clustersForCompany(
         UUID companyId, 
         ClusterConfig config, 
@@ -61,12 +64,13 @@ public interface FmsRoutingService {
         Boolean showAllDepots
     );
 
-
+    @Deprecated(forRemoval = false)
     DbscanResult clusters(
         ClusterConfig config, 
         RoutingRequest request
     );
 
+    @Deprecated(forRemoval = false)
     RoutingRequest getRoutingRequestForCompany(
         UUID companyId, 
         Set<UUID> clients, 
@@ -74,17 +78,20 @@ public interface FmsRoutingService {
         TypeSolver solverType
     );
 
+    @Deprecated(forRemoval = false)
     RoutingRequest getInstance(
         String name, 
         TypeSolver type, 
         boolean buildMatrix
     );
 
+    @Deprecated(forRemoval = false)
     DbscanResult clustersForInstance(
         String instanceId, 
         ClusterConfig config, 
         TypeSolver solverType
     );
 
+    @Deprecated(forRemoval = false)
     RoutingResponse solverForInstance(String name, Set<String> customers, Set<String> depots, TypeSolver solverType);
 }
