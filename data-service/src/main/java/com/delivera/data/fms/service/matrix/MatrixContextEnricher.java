@@ -22,6 +22,20 @@ public class MatrixContextEnricher {
             return context;
         }
 
+        if (context.getDepots() == null ||
+            context.getCustomers() == null) {
+
+            throw new IllegalStateException(
+                "Cannot build matrix: routing context data is not initialized"
+            );
+        }
+
+        if (context.getMatrixType() == null) {
+            throw new IllegalArgumentException(
+                "MatrixType is required to build a matrix"
+            );
+        }
+
         List<Coordinates> coordinates =
             new ArrayList<>(
                 context.getDepots()
