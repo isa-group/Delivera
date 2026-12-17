@@ -75,7 +75,7 @@ const {
         getAvailableSlots,
         toggleCatalog,
         showCustomSection,
-        updateSolverValues
+        updateSolverValues,
         analyzingViability,
         viabilitySummary,
         runViabilityAnalysis,

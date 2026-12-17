@@ -752,7 +752,8 @@ routes:
     DWAVE:
       name: Quantum (D-Wave)
       description: "Hybrid quantum-classical solver on D-Wave's cloud. It sends each region to the Leap hybrid solver, which handles much larger problems than the local simulator. It needs a D-Wave account; without access, a classical solver is used. Experimental."
-  quantumViability:
+    RANDOM:
+      name: Random
     analyze: Show quantum viability
     viable: Suitable for the quantum path
     notViable: Not suitable for the quantum path

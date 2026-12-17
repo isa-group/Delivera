@@ -221,7 +221,65 @@ export function useRoutesSolver(
         },{})
     }
 
+
     async function executeSlots({data,layersBySolver , drawFunction = () => {}, urlBase = undefined}) {
+        const promises = []
+        const drawPromises = []
+        getSolverNames().forEach(name => initSolverLayer(name, layersBySolver) )
+        const {
+            customers,
+            depots
+        } = data.value
+
+        for (const slotRow of slotRows.value) {
+            const solversSelected = []
+            const instance = slotRow.instance
+            const payload = {
+                customers: Array.from(instance.customers),
+                depots: Array.from(instance.depots)
+            };
+            
+            getSolverNames().forEach(name => {
+                if (slotRow[name]) {
+                    const body = {...payload, parameters:getSolverParamsValues(name) }
+                    console.log(body)
+                    let promise = promiseExecuteSolver(slotRow.id, body, name, urlBase).then(() => {
+                        const slotResult = routesByCluster.value[slotRow.id]
+                        if (slotResult) {
+                            console.log(slotResult,name)
+                            const solution = [...slotResult].find((entry) => {
+                                console.log(entry?.solver, name, entry?.solver  === name)
+                                return entry?.solver  === name
+                            })?.solution
+                            console.log(solution)
+                            if (solution){
+                                drawPromises.push(
+                                    drawFunction({
+                                        routes: solution.routes,
+                                        customers: customers,
+                                        depots: depots, 
+                                        solverType: name, 
+                                        slotId: slotRow.id
+                                    })
+                                )
+                            }
+                        }
+                    })
+                    promises.push(promise)
+                }
+            })
+        }
+
+        //await Promise.all(promises)
+        //await Promise.all(drawPromises)
+        // ALL PROMISES EXECUTED
+    }
+
+
+
+
+
+    async function executeSlotsV1({data,layersBySolver , drawFunction = () => {}, urlBase = undefined}) {
         const promises = []
         getSolverNames().forEach(name => initSolverLayer(name, layersBySolver) )
         
@@ -269,6 +327,7 @@ export function useRoutesSolver(
     }
     
 
+    
     
 
     async function  promiseExecuteSolver(
