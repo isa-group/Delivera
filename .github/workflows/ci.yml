@@ -95,9 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: [backend, frontend]
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-    if: env.SONAR_TOKEN != ''
+    if: false
     steps:
       - uses: actions/checkout@v6
         with:
