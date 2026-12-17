@@ -738,6 +738,8 @@ routes:
     DWAVE:
       name: Cuántico (D-Wave)
       description: "Resolutor híbrido cuántico-clásico en la nube de D-Wave. Envía cada región al resolutor híbrido de Leap, que admite problemas mucho mayores que el simulador local. Necesita una cuenta de D-Wave; sin acceso, se usa un resolutor clásico. Experimental."
+    RANDOM:
+      name: Aleatorio
   quantumViability:
     analyze: Ver viabilidad cuántica
     viable: Apto para la vía cuántica
