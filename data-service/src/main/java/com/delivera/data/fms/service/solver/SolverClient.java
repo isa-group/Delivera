@@ -15,6 +15,11 @@ import com.delivera.data.fms.dto.solver.info.SolverCatalog;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
 
+import com.delivera.client.exception.ClientException;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -25,6 +30,8 @@ public class SolverClient {
     private String fmsRoutingBaseUrl;
 
     private final SmartMicroserviceClient client;
+
+    private final ObjectMapper objectMapper;
 
     private final Integer SOLVER_TIMEOUT = 150_000;
 
@@ -60,13 +67,34 @@ public class SolverClient {
         .method(HttpMethod.POST)
         .body(request)
         .http()
-        .failOn4xx(false)
+        // Un 4xx no es una solucion: leerlo como RoutingResponse daba una respuesta vacia.
+        .failOn4xx(true)
         .failOn5xx(false)
         .retry(RETRIES)
         .timeout(timeout)
         .log()
         .executeBasicRequest(RoutingResponse.class)
+        .onErrorMap(ClientException.class, this::rejectionOrSame)
         .block();
+    }
+
+    /**
+     * El gateway responde 422 con un informe de validacion cuando el solver no puede
+     * resolver el problema (DI-20); se convierte en un error con los motivos. Cualquier
+     * otro 4xx, o un 422 sin informe (el de un motor reenviado), se deja como estaba.
+     */
+    private Throwable rejectionOrSame(ClientException ex) {
+        if (ex.getStatus() != 422) {
+            return ex;
+        }
+        try {
+            SolverValidationReport report = objectMapper.readValue(ex.getBody(), SolverValidationReport.class);
+            return report.errors() == null || report.errors().isEmpty()
+                    ? ex
+                    : new SolverRejectedException(report);
+        } catch (JsonProcessingException | IllegalArgumentException notAReport) {
+            return ex;
+        }
     }
     
 

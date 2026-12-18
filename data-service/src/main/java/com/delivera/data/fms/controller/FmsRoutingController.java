@@ -15,12 +15,16 @@ import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
 import com.delivera.data.fms.dto.solver.request.SolveClusterRequest;
 import com.delivera.data.fms.dto.solver.request.SolveInstanceClusterRequest;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
 import com.delivera.data.fms.service.FmsOrchestrator;
 import com.delivera.data.fms.service.solver.FmsAvailableSolvers;
 import com.delivera.data.fms.service.solver.FmsRoutingService;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -254,6 +258,10 @@ public class FmsRoutingController {
     description = "Resuelve el problema de ruteo de vehiculos para la empresa autenticada. " +
             "Obtiene depositos, ordenes pendientes y vehiculos de la base de datos, " +
             "construye el problema y lo envia al FMS Routing Service para su optimizacion.")
+    @ApiResponse(responseCode = "200", description = "Rutas calculadas")
+    @ApiResponse(responseCode = "422", description = "El solver no puede resolver el problema con esos " +
+            "parametros; el cuerpo trae los motivos en errors",
+            content = @Content(schema = @Schema(implementation = SolverValidationReport.class)))
     @PostMapping("/solve/cluster")
     public ResponseEntity<RoutingResponse> solveCluster(
         @Parameter(description = "Tipo de solver a utilizar (RANDOM o GREEDY)")
@@ -281,6 +289,10 @@ public class FmsRoutingController {
     description = "Resuelve el problema de ruteo de vehiculos para la empresa autenticada. " +
             "Obtiene depositos, ordenes pendientes y vehiculos de la base de datos, " +
             "construye el problema y lo envia al FMS Routing Service para su optimizacion.")
+    @ApiResponse(responseCode = "200", description = "Rutas calculadas")
+    @ApiResponse(responseCode = "422", description = "El solver no puede resolver el problema con esos " +
+            "parametros; el cuerpo trae los motivos en errors",
+            content = @Content(schema = @Schema(implementation = SolverValidationReport.class)))
     @PostMapping("/solve/benchmarks/{name}/cluster")
     public ResponseEntity<RoutingResponse> solveInstanceCluster(
         @Parameter(description = "Tipo de solver a utilizar (RANDOM o GREEDY)")
