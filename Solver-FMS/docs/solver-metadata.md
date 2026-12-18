@@ -137,6 +137,11 @@ report and does not call the engine; warnings are only logged. It does not ask t
 analysis: the quantum engine already applies its filter while solving, and its verdict is only a
 warning.
 
+The data-service relays that report unchanged: its `/fms/routing/solve/cluster` and
+`/fms/routing/solve/benchmarks/{name}/cluster` answer **422** with the same body, and the routes view
+lists the error messages for each rejected solver. A 422 without a report (an engine's own refusal)
+and any other 4xx keep their status with a generic body.
+
 ## Health cache
 
 `includeStatus=true` probes each engine's `/actuator/health` and caches the result in the gateway.

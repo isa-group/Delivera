@@ -330,6 +330,15 @@ export function useRoutesSolver(
     
     
 
+    // Un 422 trae el informe de validación del FMS (DI-20): sus "errors" dicen por qué
+    // el solver no puede resolver el problema. Otros errores traen "message" o "code".
+    function solverErrorDetail(error) {
+        if (Array.isArray(error?.errors) && error.errors.length > 0) {
+            return error.errors.map(issue => issue.message).join("; ")
+        }
+        return error?.message || error?.code || t('error.connection')
+    }
+
     async function  promiseExecuteSolver(
         slotId, 
         instance, 
@@ -354,15 +363,14 @@ export function useRoutesSolver(
                     
                     return newRoutes
                 },
-                (error) => {
-                    routesErrors.value = [
-                        ... routesErrors.value,
-                        {
-                            source: "executingSolvers",
-                            error: `SOLVER ${solverType} ERROR: ${error} `
-                        }
-                    ]
-                }
+                // post() guarda en routesErrors lo que devuelve esta función.
+                (error) => [
+                    ...(routesErrors.value || []),
+                    {
+                        source: "executingSolvers",
+                        error: `SOLVER ${solverType} ERROR: ${solverErrorDetail(error)}`
+                    }
+                ]
             )
         }else {
             // TODO: HANDLE ERRORS

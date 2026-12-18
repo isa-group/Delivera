@@ -7,8 +7,9 @@ import { parse } from 'yaml'
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key) => key }),
 }))
+const { postMock } = vi.hoisted(() => ({ postMock: vi.fn() }))
 vi.mock('@/composables/useLoad', () => ({
-  useLoad: () => ({ post: vi.fn(), executeLoad: vi.fn(() => Promise.resolve()) }),
+  useLoad: () => ({ post: postMock, executeLoad: vi.fn(() => Promise.resolve()) }),
 }))
 vi.mock('@/composables/useServices', () => ({
   useServices: () => ({}),
@@ -82,5 +83,44 @@ describe('useRoutesSolver — solvers cuánticos', () => {
       expect(routes.solvers[type]?.description, `${language}: routes.solvers.${type}.description`).toBeTruthy()
       expect(routes.layers[type], `${language}: routes.layers.${type}`).toBeTruthy()
     }
+  })
+})
+
+describe('useRoutesSolver — solver que rechaza el problema', () => {
+  // post() guarda en routesErrors lo que devuelve la función de error.
+  function errorFunctionFor(solverType) {
+    postMock.mockClear()
+    const utils = setup()
+    utils.promiseExecuteSolver('slot-1', { customers: [], depots: [] }, solverType)
+    const errorFunction = postMock.mock.calls[0][7]
+    return { utils, errorFunction }
+  }
+
+  it('muestra los motivos del informe de validación del 422', () => {
+    const { errorFunction } = errorFunctionFor('GENETIC')
+
+    const errors = errorFunction({
+      solverType: 'GENETIC',
+      solvable: false,
+      errors: [
+        { code: 'PARAMETER_OUT_OF_RANGE', message: "Parameter 'populationSize' of solver GENETIC is 5 but minimum is 10" },
+        { code: 'CUSTOMER_DEMAND_EXCEEDS_CAPACITY', message: 'Customer C2 demands 120 but the largest vehicle carries 100' },
+      ],
+      warnings: [],
+    })
+
+    expect(errors).toHaveLength(1)
+    expect(errors[0].source).toBe('executingSolvers')
+    expect(errors[0].error).toContain('minimum is 10')
+    expect(errors[0].error).toContain('largest vehicle carries 100')
+  })
+
+  it('conserva los errores de otros solvers', () => {
+    const { utils, errorFunction } = errorFunctionFor('GREEDY')
+    utils.routesErrors.value = [{ source: 'executingSolvers', error: 'previo' }]
+
+    const errors = errorFunction({ code: 'NOT_FOUND' })
+
+    expect(errors.map((error) => error.error)).toEqual(['previo', expect.stringContaining('NOT_FOUND')])
   })
 })
