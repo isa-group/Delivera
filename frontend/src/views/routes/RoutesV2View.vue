@@ -495,6 +495,7 @@ const {
                             </DataTable>
                             <div class="execute-panel">
                                 <PButton
+                                        class="check-button"
                                         severity="secondary"
                                         :label="t('routes.validation.check')"
                                         icon="pi pi-check-square"

@@ -743,7 +743,7 @@ routes:
     check: Comprobar
     panelTitle: Comprobación
     empty: Marca los solvers de cada ranura y pulsa "Comprobar" para saber antes de ejecutar si pueden resolverla con los parámetros configurados.
-    summary: "{checked} comprobaciones: {ok} aptas, {warning} con avisos, {error} con errores."
+    summary: "{checked} comprobaciones: {ok} aptas, {warning} con avisos, {error} con errores, {noDepot} sin unidad y {failed} sin respuesta."
     hint: Se comprueba con los parámetros de cada solver. Si cambias los parámetros o los grupos hay que volver a comprobar. Pulsa una fila para verla en el mapa.
     quantumHint: "En los solvers cuánticos, G, Tc y S son los indicadores del filtro de viabilidad (en rojo, el que falla). Si no lo pasa, se resolverá con el método clásico (PyVRP). No comprueba si cabe en los qubits disponibles."
     status:
