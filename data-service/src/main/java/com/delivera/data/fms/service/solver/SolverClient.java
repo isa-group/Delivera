@@ -98,6 +98,27 @@ public class SolverClient {
     }
     
 
+    /**
+     * Pregunta al gateway si el solver puede resolver el problema, sin resolverlo
+     * (DI-20). Siempre trae un informe; un 4xx (solver apagado, peticion mal formada)
+     * es un error.
+     */
+    public SolverValidationReport validate(RoutingRequest request) {
+        Integer timeout = getSolverTimeout(request);
+        return client.request()
+        .url(fmsRoutingBaseUrl+"/api/v1/fms/routing/validate")
+        .method(HttpMethod.POST)
+        .body(request)
+        .http()
+        .failOn4xx(true)
+        .failOn5xx(true)
+        .retry(RETRIES)
+        .timeout(timeout)
+        .log()
+        .executeBasicRequest(SolverValidationReport.class)
+        .block();
+    }
+
     public Map<String, Object> analyze(RoutingRequest request) {
         Integer timeout = getSolverTimeout(request);
         return client.request()

@@ -254,6 +254,56 @@ public class FmsRoutingController {
         ));*/
     }
 
+    @Operation(summary = "Comprobar si un solver puede resolver un grupo de la empresa",
+    description = "Construye el mismo problema que /solve/cluster y pregunta al FMS si el solver " +
+            "puede resolverlo con esos parametros, sin resolverlo (DI-20). Responde 200 con el " +
+            "informe sea cual sea el veredicto; los solvers cuanticos anaden su analisis en engine.")
+    @ApiResponse(responseCode = "200", description = "Informe de validacion")
+    @PostMapping("/validate/cluster")
+    public ResponseEntity<SolverValidationReport> validateCluster(
+        @Parameter(description = "Solver que se comprueba")
+        @RequestParam(defaultValue = "GREEDY") TypeSolver solverType,
+        @RequestBody SolveClusterRequest request
+    ) {
+        RoutingContext context = RoutingContext.builder()
+            .companyId(securityUtils.getCurrentCompanyId())
+            .source(RoutingSource.COMPANY)
+            .stage(RoutingStage.SUBSET)
+            .customerIds(request.getCustomers())
+            .depotIds(request.getDepots())
+            .solverType(solverType)
+            .buildMatrix(true)
+            .matrixType(MatrixType.HAVERSINE)
+            .parameters(request.getParameters())
+            .build();
+        return ResponseEntity.ok(orchestrator.validate(context));
+    }
+
+    @Operation(summary = "Comprobar si un solver puede resolver un grupo de una instancia benchmark",
+    description = "Igual que /validate/cluster, sobre los clientes y depositos indicados de una " +
+            "instancia benchmark.")
+    @ApiResponse(responseCode = "200", description = "Informe de validacion")
+    @PostMapping("/validate/benchmarks/{name}/cluster")
+    public ResponseEntity<SolverValidationReport> validateInstanceCluster(
+        @Parameter(description = "Solver que se comprueba")
+        @RequestParam(defaultValue = "GREEDY") TypeSolver solverType,
+        @RequestBody SolveInstanceClusterRequest request,
+        @Valid @PathVariable(name = "name") String name
+    ) {
+        RoutingContext context = RoutingContext.builder()
+            .instanceId(name)
+            .source(RoutingSource.BENCHMARK)
+            .stage(RoutingStage.SUBSET)
+            .benchmarkCustomerIds(request.getCustomers())
+            .benchmarkDepotIds(request.getDepots())
+            .solverType(solverType)
+            .buildMatrix(true)
+            .matrixType(MatrixType.EUCLIDEAN)
+            .parameters(request.getParameters())
+            .build();
+        return ResponseEntity.ok(orchestrator.validate(context));
+    }
+
     @Operation(summary = "Resolver rutas de la empresa",
     description = "Resuelve el problema de ruteo de vehiculos para la empresa autenticada. " +
             "Obtiene depositos, ordenes pendientes y vehiculos de la base de datos, " +

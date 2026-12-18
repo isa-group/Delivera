@@ -13,6 +13,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,6 +29,9 @@ import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
 import com.delivera.data.fms.dto.solver.request.SolveClusterRequest;
 import com.delivera.data.fms.dto.solver.request.SolveInstanceClusterRequest;
+import com.delivera.data.fms.dto.solver.context.RoutingContext;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
+import com.delivera.data.fms.dto.solver.validation.ValidationIssue;
 import com.delivera.data.fms.service.FmsOrchestrator;
 import com.delivera.data.fms.service.solver.FmsRoutingService;
 
@@ -304,5 +308,46 @@ class FmsRoutingControllerTest {
                         controller.analyzeInstanceCluster(TypeSolver.DWAVE, request, "p01");
 
                 assertThat(response.getBody()).isSameAs(analysis);
+        }
+
+        @Test
+        void validateCluster_shouldCheckTheCompanyClusterWithItsParameters() {
+
+                SolveClusterRequest request = new SolveClusterRequest();
+                request.setCustomers(Set.of(UUID.randomUUID()));
+                request.setDepots(Set.of(UUID.randomUUID()));
+                request.setParameters(Map.of("populationSize", 5));
+                SolverValidationReport report = new SolverValidationReport("GENETIC", false,
+                        List.of(new ValidationIssue("PARAMETER_OUT_OF_RANGE", "minimum is 10")), List.of(), null);
+
+                when(securityUtils.getCurrentCompanyId()).thenReturn(companyId);
+                ArgumentCaptor<RoutingContext> context = ArgumentCaptor.forClass(RoutingContext.class);
+                when(orchestrator.validate(context.capture())).thenReturn(report);
+
+                ResponseEntity<SolverValidationReport> response =
+                        controller.validateCluster(TypeSolver.GENETIC, request);
+
+                assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+                assertThat(response.getBody()).isSameAs(report);
+                assertThat(context.getValue().getSolverType()).isEqualTo(TypeSolver.GENETIC);
+                assertThat(context.getValue().getParameters()).containsEntry("populationSize", 5);
+        }
+
+        @Test
+        void validateInstanceCluster_shouldCheckTheBenchmarkCluster() {
+
+                SolveInstanceClusterRequest request = new SolveInstanceClusterRequest();
+                request.setCustomers(Set.of("1", "2"));
+                request.setDepots(Set.of("51"));
+                SolverValidationReport report = new SolverValidationReport("QISKIT", true, List.of(), List.of(), null);
+
+                ArgumentCaptor<RoutingContext> context = ArgumentCaptor.forClass(RoutingContext.class);
+                when(orchestrator.validate(context.capture())).thenReturn(report);
+
+                ResponseEntity<SolverValidationReport> response =
+                        controller.validateInstanceCluster(TypeSolver.QISKIT, request, "p01");
+
+                assertThat(response.getBody()).isSameAs(report);
+                assertThat(context.getValue().getInstanceId()).isEqualTo("p01");
         }
 }

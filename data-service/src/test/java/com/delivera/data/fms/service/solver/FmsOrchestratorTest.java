@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import com.delivera.data.fms.dto.solver.context.RoutingStage;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
 import com.delivera.data.fms.service.FmsOrchestrator;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
 import com.delivera.data.fms.service.dataProvider.RoutingContextEnricher;
 import com.delivera.data.fms.service.matrix.MatrixContextEnricher;
 
@@ -218,6 +220,30 @@ class FmsOrchestratorTest {
         inOrder.verify(dataProvider).enrich(context);
         inOrder.verify(matrixBuilder).enrich(context);
         inOrder.verify(solver).analyze(context);
+    }
+
+    @Test
+    void validate_shouldAskTheSolverAfterEnrichment() {
+
+        SolverValidationReport expectedReport =
+            new SolverValidationReport("GREEDY", true, List.of(), List.of(), null);
+
+        when(dataProvider.enrich(context))
+            .thenReturn(context);
+
+        when(matrixBuilder.enrich(context))
+            .thenReturn(context);
+
+        when(solver.validate(context))
+            .thenReturn(expectedReport);
+
+        assertThat(orchestrator.validate(context))
+            .isSameAs(expectedReport);
+
+        InOrder inOrder = inOrder(dataProvider, matrixBuilder, solver);
+        inOrder.verify(dataProvider).enrich(context);
+        inOrder.verify(matrixBuilder).enrich(context);
+        inOrder.verify(solver).validate(context);
     }
 
     // ================= ERRORS =================

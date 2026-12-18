@@ -525,6 +525,7 @@ export function useRoutesSolver(
         disableSelection,
         executeSlots,
         getSolverDistance,
-        updateSolverValues
+        updateSolverValues,
+        getSolverParamsValues
     }
 }

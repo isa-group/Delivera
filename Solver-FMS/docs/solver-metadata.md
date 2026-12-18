@@ -142,6 +142,14 @@ The data-service relays that report unchanged: its `/fms/routing/solve/cluster` 
 lists the error messages for each rejected solver. A 422 without a report (an engine's own refusal)
 and any other 4xx keep their status with a generic body.
 
+The data-service also exposes the check on its own: `/fms/routing/validate/cluster` and
+`/fms/routing/validate/benchmarks/{name}/cluster` take the same body as the solve endpoints and answer
+200 with the report, `engine` included. The routes view uses it in its "Check" button: before
+running, every slot is checked with every solver marked for it and the parameters set for that
+solver, and the "Check" panel shows a matrix of slots by solvers with the reasons. For the quantum
+solvers the panel also shows the viability filter indicators taken from `engine`; this replaces the
+former per-group quantum viability panel.
+
 ## Health cache
 
 `includeStatus=true` probes each engine's `/actuator/health` and caches the result in the gateway.

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.delivera.data.fms.dto.solver.context.RoutingContext;
 import com.delivera.data.fms.dto.solver.info.TypeSolver;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
 
 @ExtendWith(MockitoExtension.class)
@@ -107,6 +109,22 @@ class FmsSolverServiceTest {
 
         inOrder.verify(solverClient)
             .analyze(request);
+    }
+
+    @Test
+    void validate_shouldBuildRequestAndAskTheGateway() {
+
+        SolverValidationReport expectedReport =
+            new SolverValidationReport("GREEDY", true, List.of(), List.of(), null);
+
+        when(requestBuilder.build(context))
+            .thenReturn(request);
+
+        when(solverClient.validate(request))
+            .thenReturn(expectedReport);
+
+        assertThat(service.validate(context))
+            .isSameAs(expectedReport);
     }
 
     // ================= REQUEST =================
