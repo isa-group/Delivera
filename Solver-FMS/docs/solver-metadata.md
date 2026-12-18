@@ -122,6 +122,11 @@ whatever the verdict, **400** when the request is malformed (inconsistent matrix
 Both capacity checks only run when vehicles are sent and every depot has at least one of them: the
 engines treat a depot without vehicles as having unlimited capacity and fleet.
 
+`/validate` also probes the engine's health (the same probe and cache as the catalog with
+`includeStatus=true`). If the engine is down, the report gets an `ENGINE_UNAVAILABLE` error and the
+engine is not asked for its analysis. A healthy state is cached for 30 seconds, so an engine that
+has just stopped can still pass for up to that long.
+
 When the solver declares an `analyze-path`, `/validate` also asks the engine and returns its answer
 untouched in `engine`. If that answer carries `errors` or `warnings` arrays of `{code, message}`, they
 are merged into the report; entries without both fields are ignored. This is how an engine adds its
@@ -133,8 +138,8 @@ warning. Either way `/validate` answers 200, and the messages carry only the HTT
 engine's internal URL.
 
 `/solve` runs the gateway checks before dispatching. With errors it answers **422** with the same
-report and does not call the engine; warnings are only logged. It does not ask the engine for its
-analysis: the quantum engine already applies its filter while solving, and its verdict is only a
+report and does not call the engine; warnings are only logged. It neither probes the engine's
+health (a down engine makes the solve itself fail) nor asks for its analysis: the quantum engine already applies its filter while solving, and its verdict is only a
 warning.
 
 The data-service relays that report unchanged: its `/fms/routing/solve/cluster` and
