@@ -3,6 +3,7 @@ package com.delivera.fms.routing.service;
 import com.delivera.fms.routing.config.EngineUnavailableException;
 import com.delivera.fms.routing.dto.CustomerDto;
 import com.delivera.fms.routing.dto.RoutingRequest;
+import com.delivera.fms.routing.dto.SolverStatus;
 import com.delivera.fms.routing.dto.TypeSolver;
 import com.delivera.fms.routing.dto.ValidationIssue;
 import com.delivera.fms.routing.dto.ValidationReport;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
  * solvers: parametros contra los metadatos y capacidad de la flota. Si se pide y
  * el motor declara analisis previo, se anade su veredicto: el gateway copia los
  * arrays "errors" y "warnings" de su respuesta y la guarda entera en "engine".
+ * Si el motor esta caido segun su sonda de salud, es un error y no se le pide nada.
  */
 @Service
 public class SolverValidator {
@@ -39,7 +41,8 @@ public class SolverValidator {
     }
 
     /**
-     * @param includeEngineAnalysis si es true y el motor ofrece analisis previo, se le pregunta
+     * @param includeEngineAnalysis si es true se pregunta al motor: primero su salud, y si
+     *                              ofrece analisis previo, su veredicto. /solve lo pasa a false
      * @throws com.delivera.fms.routing.config.SolverNotFoundException si el solver no esta registrado
      */
     public ValidationReport validate(RoutingRequest request, boolean includeEngineAnalysis) {
@@ -49,6 +52,13 @@ public class SolverValidator {
         List<ValidationIssue> warnings = new ArrayList<>(parameters.warnings());
 
         checkCapacity(request, errors, warnings);
+
+        if (includeEngineAnalysis && registry.findByType(type, true).status() == SolverStatus.DOWN) {
+            // Un motor caido no resolvera nada; tampoco se le pide el analisis.
+            errors.add(new ValidationIssue(ValidationIssue.ENGINE_UNAVAILABLE,
+                    "The " + type + " engine is not answering, so it cannot solve the problem now"));
+            return ValidationReport.of(type, errors, warnings, null);
+        }
 
         Map<String, Object> engine = null;
         if (includeEngineAnalysis && registry.analyzePathFor(type).isPresent()) {

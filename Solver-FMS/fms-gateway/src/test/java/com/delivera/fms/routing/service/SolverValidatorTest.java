@@ -35,6 +35,7 @@ class SolverValidatorTest {
     private final Map<String, String> bodies = new ConcurrentHashMap<>();
     private volatile int analyzeStatus = 200;
     private volatile String analyzeBody = "{\"analysis\":{\"is_viable\":true}}";
+    private volatile int healthStatus = 200;
     private HttpServer server;
     private SolverValidator validator;
 
@@ -46,6 +47,13 @@ class SolverValidatorTest {
             byte[] body = analyzeBody.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(analyzeStatus, body.length);
+            try (OutputStream output = exchange.getResponseBody()) {
+                output.write(body);
+            }
+        });
+        server.createContext("/actuator/health", exchange -> {
+            byte[] body = "{\"status\":\"UP\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(healthStatus, body.length);
             try (OutputStream output = exchange.getResponseBody()) {
                 output.write(body);
             }
@@ -195,6 +203,42 @@ class SolverValidatorTest {
 
         assertThat(unreachable.solvable()).isTrue();
         assertThat(codes(unreachable.warnings())).containsExactly(ValidationIssue.ENGINE_ANALYSIS_UNAVAILABLE);
+    }
+
+    @Test
+    void downEngineIsAnError() {
+        healthStatus = 503;
+
+        ValidationReport report = validator.validate(
+                request(TypeSolver.GREEDY, vehicles(100), customers(10), null), true);
+
+        assertThat(report.solvable()).isFalse();
+        assertThat(codes(report.errors())).containsExactly(ValidationIssue.ENGINE_UNAVAILABLE);
+        assertThat(report.errors().get(0).message()).contains("GREEDY").doesNotContain("http://");
+    }
+
+    @Test
+    void downEngineIsNotAskedForItsAnalysis() {
+        healthStatus = 503;
+
+        ValidationReport report = validator.validate(
+                request(TypeSolver.HGS, vehicles(100), customers(10), null), true);
+
+        assertThat(codes(report.errors())).containsExactly(ValidationIssue.ENGINE_UNAVAILABLE);
+        assertThat(report.warnings()).isEmpty();
+        assertThat(bodies).doesNotContainKey("/custom/analyze");
+    }
+
+    @Test
+    void engineHealthIsNotCheckedWhenTheEngineIsNotAsked() {
+        // Asi valida /solve antes de ejecutar: si el motor esta caido, falla al resolver.
+        healthStatus = 503;
+
+        ValidationReport report = validator.validate(
+                request(TypeSolver.GREEDY, vehicles(100), customers(10), null), false);
+
+        assertThat(report.solvable()).isTrue();
+        assertThat(report.errors()).isEmpty();
     }
 
     @Test
