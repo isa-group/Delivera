@@ -757,7 +757,7 @@ routes:
     check: Check
     panelTitle: Check
     empty: Mark the solvers for each slot and press "Check" to find out, before running, whether they can solve it with the configured parameters.
-    summary: "{checked} checks: {ok} fit, {warning} with warnings, {error} with errors."
+    summary: "{checked} checks: {ok} fit, {warning} with warnings, {error} with errors, {noDepot} without a unit and {failed} without an answer."
     hint: Each solver is checked with its parameters. If you change the parameters or the groups, check again. Click a row to see it on the map.
     quantumHint: "For quantum solvers, G, Tc and S are the viability filter indicators (the failing one in red). If it does not pass, it will be solved with the classical method (PyVRP). It does not check whether it fits in the available qubits."
     status:
