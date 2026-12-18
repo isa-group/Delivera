@@ -19,7 +19,7 @@ class GlobalExceptionHandlerSolverRejectedTest {
         SolverValidationReport report = new SolverValidationReport("GENETIC", false,
                 List.of(new ValidationIssue("CUSTOMER_DEMAND_EXCEEDS_CAPACITY",
                         "Customer C2 demands 120 but the largest vehicle carries 100")),
-                List.of());
+                List.of(), null);
 
         ResponseEntity<?> response = new GlobalExceptionHandler()
                 .handleSolverRejected(new SolverRejectedException(report));

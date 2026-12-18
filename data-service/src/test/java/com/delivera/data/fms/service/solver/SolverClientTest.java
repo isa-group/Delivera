@@ -21,6 +21,7 @@ import com.delivera.client.exception.ClientException;
 import com.delivera.data.fms.dto.solver.info.TypeSolver;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
 import com.delivera.data.fms.dto.solver.validation.ValidationIssue;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -98,9 +99,38 @@ class SolverClientTest {
         assertThat(response.totalCost()).isEqualTo(12.5);
     }
 
+    @Test
+    void validateReturnsTheReportWithTheEngineAnalysis() throws IOException {
+        SolverClient client = clientAnswering("/api/v1/fms/routing/validate", 200, """
+                {"solverType":"QISKIT","solvable":true,"errors":[],
+                 "warnings":[{"code":"QUANTUM_NOT_VIABLE","message":"it will be solved with the classical fallback (PyVRP)"}],
+                 "engine":{"analysis":{"is_viable":false,"features":{"capacity_tightness":0.95}}}}
+                """);
+
+        SolverValidationReport report = client.validate(request());
+
+        assertThat(report.solvable()).isTrue();
+        assertThat(report.warnings()).extracting(ValidationIssue::code).containsExactly("QUANTUM_NOT_VIABLE");
+        assertThat(report.engine()).containsKey("analysis");
+    }
+
+    @Test
+    void validateOfASolverSwitchedOffIsAClientError() throws IOException {
+        SolverClient client = clientAnswering("/api/v1/fms/routing/validate", 404,
+                "{\"status\":404,\"error\":\"Not Found\",\"message\":\"Solver not available\"}");
+
+        assertThatThrownBy(() -> client.validate(request()))
+                .isInstanceOfSatisfying(ClientException.class,
+                        ex -> assertThat(ex.getStatus()).isEqualTo(404));
+    }
+
     private SolverClient clientAnswering(int status, String body) throws IOException {
+        return clientAnswering("/api/v1/fms/routing/solve", status, body);
+    }
+
+    private SolverClient clientAnswering(String path, int status, String body) throws IOException {
         gateway = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
-        gateway.createContext("/api/v1/fms/routing/solve", exchange -> {
+        gateway.createContext(path, exchange -> {
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, bytes.length);

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import com.delivera.data.fms.dto.solver.context.RoutingContext;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +31,10 @@ public class FmsSolverService {
         RoutingRequest request = requestBuilder.build(context);
 
         return solverClient.analyze(request);
+    }
+
+    public SolverValidationReport validate(RoutingContext context) {
+        return solverClient.validate(requestBuilder.build(context));
     }
 
     public RoutingRequest buildRequest(RoutingContext context) {

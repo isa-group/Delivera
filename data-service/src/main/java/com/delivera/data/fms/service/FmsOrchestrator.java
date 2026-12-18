@@ -9,6 +9,7 @@ import com.delivera.data.fms.dto.solver.cluster.DbscanResult;
 import com.delivera.data.fms.dto.solver.context.RoutingContext;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
+import com.delivera.data.fms.dto.solver.validation.SolverValidationReport;
 import com.delivera.data.fms.service.dataProvider.RoutingContextEnricher;
 import com.delivera.data.fms.service.matrix.MatrixContextEnricher;
 import com.delivera.data.fms.service.solver.FmsClusterService;
@@ -66,5 +67,12 @@ public class FmsOrchestrator {
         return solver.analyze(context);
     }
 
+
+    public SolverValidationReport validate(RoutingContext context) {
+
+        context = enrichContext(context);
+
+        return solver.validate(context);
+    }
 
 }
