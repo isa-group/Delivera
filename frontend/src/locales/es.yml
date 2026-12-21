@@ -449,6 +449,7 @@ common:
   active: "Activo"
   deactive: "Desactivado"
   defaultValue: "Valor por defecto"
+  automatic: "Automático"
   valueType: "Tipo de valor"
   integerType: "Entero"
   numberType: "Real"

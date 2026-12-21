@@ -449,6 +449,7 @@ common:
   active: "Active"
   deactive: "Deactive"
   defaultValue: "Default value"
+  automatic: "Automatic"
   valueType: "Value type"
   integerType: "Integer"
   numberType: "Number"

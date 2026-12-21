@@ -59,8 +59,9 @@ export function useRoutesSolver(
                     type: parameter.type === "DECIMAL" ? "NUMBER" : parameter.type,
                     minimum:  parameter.min,
                     maximum:  parameter.max,
-                    default: parameter.defaultValue ?? parameter.min ?? parameter.max,
-                    value: parameter.defaultValue ?? parameter.min ?? parameter.max,
+                    // Sin valor por defecto decide el solver: poner el mínimo limitaba QISKIT a 1 s.
+                    default: parameter.defaultValue ?? null,
+                    value: parameter.defaultValue ?? null,
                     enabled: true
                 }
 
@@ -216,7 +217,10 @@ export function useRoutesSolver(
         const normalizedParams = solverParams.value.find(([_name,]) => _name === solver)?.[1] || []
 
         return [...normalizedParams].reduce((acc, param) => {
-            acc[param.name] = param.value
+            // Un parámetro vacío no se envía: lo rellena el FMS o lo decide el solver.
+            if (param.value !== null && param.value !== undefined) {
+                acc[param.name] = param.value
+            }
             return acc
         },{})
     }
