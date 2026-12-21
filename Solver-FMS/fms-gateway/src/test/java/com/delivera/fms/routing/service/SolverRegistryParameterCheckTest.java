@@ -94,6 +94,37 @@ class SolverRegistryParameterCheckTest {
                 .hasMessageContaining("minimum is 10");
     }
 
+    @Test
+    void valueOutsideTheDeclaredListIsAnError() {
+        ParameterCheck check = strategyRegistry().checkParameters(TypeSolver.HGS, Map.of("vehicleStrategy", "nope"));
+
+        assertThat(check.errors()).extracting(ValidationIssue::code)
+                .containsExactly(ValidationIssue.PARAMETER_INVALID);
+        assertThat(check.errors().get(0).message()).contains("vehicleStrategy", "nope", "load, hybrid");
+        assertThat(check.effective()).doesNotContainKey("vehicleStrategy");
+    }
+
+    @Test
+    void valueInTheDeclaredListIsAccepted() {
+        ParameterCheck check = strategyRegistry().checkParameters(TypeSolver.HGS, Map.of("vehicleStrategy", "load"));
+
+        assertThat(check.errors()).isEmpty();
+        assertThat(check.effective()).containsEntry("vehicleStrategy", "load");
+    }
+
+    private static SolverRegistry strategyRegistry() {
+        EngineProperties.Parameter strategy =
+                parameter("vehicleStrategy", ParameterType.ENUM, "hybrid", null, null, false);
+        strategy.setValues(List.of("load", "hybrid"));
+        EngineProperties.Engine hgs = new EngineProperties.Engine();
+        hgs.setUrl("http://localhost:1");
+        hgs.setParameters(List.of(strategy));
+
+        EngineProperties properties = new EngineProperties();
+        properties.setEngines(new HashMap<>(Map.of(TypeSolver.HGS, hgs)));
+        return new SolverRegistry(properties, WebClient.builder(), new HealthStatusCache(new HealthCacheProperties()));
+    }
+
     private static SolverRegistry registry(boolean withRequiredBudget) {
         EngineProperties.Engine genetic = new EngineProperties.Engine();
         genetic.setUrl("http://localhost:1");

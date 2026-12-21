@@ -101,6 +101,20 @@ run that happens.
 | --- | --- | --- | --- | --- | --- |
 | `classicalTimeLimit` | INTEGER | 60 | 1–300 | `X-Classical-Time-Limit` | Same as in `QISKIT` |
 
+`HGS`:
+
+| Parameter | Type | Default | Range | Meaning |
+| --- | --- | --- | --- | --- |
+| `classicalTimeLimit` | DECIMAL | 5.0 | 0.1–300 | Search time in seconds. PyVRP uses all of it |
+| `seed` | INTEGER | Omitted, the engine uses 42 | 0–2147483647 | Seed of the search |
+| `maxVehicleRepetition` | INTEGER | 1 | 1–10 | Maximum number of trips per vehicle, the first one included |
+| `vehicleStrategy` | ENUM | `future_hybrid` | `robin_round`, `distance`, `load`, `hybrid`, `future_hybrid` | How trips are shared out among equivalent vehicles |
+| `vehicleStrategyConfig` | ENUM | `interurban` | `urban`, `interurban`, `heavy_goods`, `balanced` | Weights of distance and load in the two hybrid strategies; the others ignore it |
+
+`vehicleStrategy` and `vehicleStrategyConfig` only have an effect when `maxVehicleRepetition` is
+above 1: with a single trip per vehicle every route goes to an unused one. `hybrid` and
+`future_hybrid` currently give the same assignment.
+
 `maxQubits`, `quantumTimeoutSeconds` and `includeMtz` do not apply to D-Wave: `cqvrp` ignores
 them on that path, always includes MTZ in the CQM and does not limit its run time (Leap's default
 applies).

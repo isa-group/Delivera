@@ -49,11 +49,12 @@ gateway applies when the client does not send it:
 }
 ```
 
-`type` is `INTEGER`, `DECIMAL` or `BOOLEAN`. For numbers it says whether the parameter admits
+`type` is `INTEGER`, `DECIMAL`, `BOOLEAN` or `ENUM`. For numbers it says whether the parameter admits
 decimals: that is what `min`/`max` cannot express, because `elitismCount` (0–100) and
 `crossoverProbability` (0–1) look the same in the descriptor and are not. `BOOLEAN` is for
 switches without a range, such as `includeMtz` in `QISKIT`; it only accepts JSON `true`
-or `false`, not `1` or `"true"`. A parameter without `defaultValue` and with
+or `false`, not `1` or `"true"`. `ENUM` is for a closed list of texts, declared in `values`, such as
+`vehicleStrategy` in `HGS`; any other text is rejected. A parameter without `defaultValue` and with
 `required: true` forces the client to send it; without `defaultValue` and without `required`, the
 solver decides internally.
 
@@ -64,7 +65,7 @@ known configuration.
 What each engine accepts today: `GREEDY` none, `RANDOM` only `seed`, `GENETIC` fourteen,
 documented one by one in [engines/genetic-engine.md](engines/genetic-engine.md#parameters),
 `ANNEALING` twelve, in [engines/annealing-engine.md](engines/annealing-engine.md#parameters),
-`QISKIT` four and `DWAVE` one, both in [engines/quantum-engine.md](engines/quantum-engine.md#parameters).
+`QISKIT` four, `DWAVE` one and `HGS` five, all in [engines/quantum-engine.md](engines/quantum-engine.md#parameters).
 
 ## Parameter resolution
 
@@ -73,8 +74,8 @@ It happens in `EngineDispatcher`, before sending the problem to the engine:
 1. Parameters the request does not carry are filled with their `defaultValue`.
 2. One not declared by the solver is discarded with a log warning.
 3. One whose value does not match its type (not a number, decimals while being `INTEGER`, not
-   `true`/`false` while being `BOOLEAN`), or that falls outside `min`/`max`,
-   is rejected. A `12.7` on `populationSize` is rejected instead of truncated to 12: the engine
+   `true`/`false` while being `BOOLEAN`), that falls outside `min`/`max`, or that is not one of
+   the declared `values`, is rejected. A `12.7` on `populationSize` is rejected instead of truncated to 12: the engine
    must not run a configuration nobody asked for.
 4. A `required` one with neither default nor sent value is rejected.
 
@@ -85,7 +86,8 @@ error.
 
 An optional parameter without a default is left out of the resolved map. This applies to
 `QISKIT.quantumTimeoutSeconds`: omission lets the engine choose its adaptive budget. Sending an
-explicit value overrides it. The contract adapter must preserve that omission.
+explicit value overrides it. The contract adapter must preserve that omission, and so does the
+frontend: it shows those parameters as automatic and does not send them until the user sets a value.
 
 The engine therefore always receives the complete configuration. It lives in the dispatcher and not
 in the controller because it is an invariant: any entry path (direct request or instance load)
@@ -114,7 +116,7 @@ whatever the verdict, **400** when the request is malformed (inconsistent matrix
 |------|-------|------|
 | `PARAMETER_UNKNOWN` | warning | A parameter the solver does not declare; it is ignored |
 | `PARAMETER_REQUIRED` | error | A required parameter with neither value nor default |
-| `PARAMETER_INVALID` | error | A value that does not convert to the declared type |
+| `PARAMETER_INVALID` | error | A value that does not convert to the declared type, or that is not one of the declared `values` |
 | `PARAMETER_OUT_OF_RANGE` | error | A numeric value outside `min`/`max` |
 | `CUSTOMER_DEMAND_EXCEEDS_CAPACITY` | error | A customer demands more than the largest vehicle carries; no engine splits deliveries |
 | `FLEET_CAPACITY_EXCEEDED` | warning | Total demand above the sum of vehicle capacities. Only a warning because random and greedy repeat trips per vehicle |
