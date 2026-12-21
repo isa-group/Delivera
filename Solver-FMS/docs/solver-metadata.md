@@ -79,10 +79,9 @@ It happens in `EngineDispatcher`, before sending the problem to the engine:
    must not run a configuration nobody asked for.
 4. A `required` one with neither default nor sent value is rejected.
 
-On `POST /api/v1/fms/routing/solve` a rejection answers **422** with the validation report (see
-[Validation before solving](#validation-before-solving)). Solving a stored instance
-(`StandardInstanceClient`) does not go through that check and still answers **400** with the first
-error.
+A rejection answers **422** with the validation report (see
+[Validation before solving](#validation-before-solving)), both on `POST /api/v1/fms/routing/solve`
+and when solving a stored instance with `POST /api/v1/fms/instances/send`.
 
 An optional parameter without a default is left out of the resolved map. This applies to
 `QISKIT.quantumTimeoutSeconds`: omission lets the engine choose its adaptive budget. Sending an
@@ -139,9 +138,9 @@ cannot be reached, times out or answers 5xx, the report gets an `ENGINE_ANALYSIS
 warning. Either way `/validate` answers 200, and the messages carry only the HTTP status, never the
 engine's internal URL.
 
-`/solve` runs the gateway checks before dispatching. With errors it answers **422** with the same
-report and does not call the engine; warnings are only logged. It neither probes the engine's
-health (a down engine makes the solve itself fail) nor asks for its analysis: the quantum engine already applies its filter while solving, and its verdict is only a
+`/solve` and `/instances/send` run the gateway checks before dispatching. With errors they answer **422** with the
+same report and do not call the engine; warnings are only logged. They neither probe the engine's
+health (a down engine makes the solve itself fail) nor ask for its analysis: the quantum engine already applies its filter while solving, and its verdict is only a
 warning.
 
 The data-service relays that report unchanged: its `/fms/routing/solve/cluster` and

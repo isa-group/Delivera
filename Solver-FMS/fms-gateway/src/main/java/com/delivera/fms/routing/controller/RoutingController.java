@@ -1,7 +1,6 @@
 package com.delivera.fms.routing.controller;
 
 import com.delivera.fms.routing.config.OpenApiExamples;
-import com.delivera.fms.routing.config.SolverValidationException;
 import com.delivera.fms.routing.dto.DepotDto;
 import com.delivera.fms.routing.dto.RoutingRequest;
 import com.delivera.fms.routing.dto.RoutingResponse;
@@ -15,8 +14,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,8 +28,6 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/v1/fms/routing")
 @Tag(name = "Routing", description = "Vehicle route solving")
 public class RoutingController {
-
-    private static final Logger log = LoggerFactory.getLogger(RoutingController.class);
 
     private final EngineDispatcher engineDispatcher;
     private final SolverValidator solverValidator;
@@ -79,14 +74,7 @@ public class RoutingController {
                                             value = OpenApiExamples.SOLVE_REQUEST_TUNED)}))
             @Valid @RequestBody RoutingRequest request) {
         validateConsistency(request);
-        // Solo las comprobaciones del gateway: el unico motor con analisis previo (el
-        // cuantico) ya aplica su filtro al resolver, y su veredicto es solo un aviso.
-        ValidationReport report = solverValidator.validate(request, false);
-        if (!report.solvable()) {
-            throw new SolverValidationException(report);
-        }
-        report.warnings().forEach(warning -> log.info("Problem '{}' for {}: {}",
-                request.problemId(), request.solverType(), warning.message()));
+        solverValidator.requireSolvable(request);
         RoutingResponse response = engineDispatcher.dispatch(request);
         return ResponseEntity.ok(response);
     }
