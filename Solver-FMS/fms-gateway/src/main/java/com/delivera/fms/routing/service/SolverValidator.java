@@ -1,6 +1,7 @@
 package com.delivera.fms.routing.service;
 
 import com.delivera.fms.routing.config.EngineUnavailableException;
+import com.delivera.fms.routing.config.SolverValidationException;
 import com.delivera.fms.routing.dto.CustomerDto;
 import com.delivera.fms.routing.dto.RoutingRequest;
 import com.delivera.fms.routing.dto.SolverStatus;
@@ -42,7 +43,7 @@ public class SolverValidator {
 
     /**
      * @param includeEngineAnalysis si es true se pregunta al motor: primero su salud, y si
-     *                              ofrece analisis previo, su veredicto. /solve lo pasa a false
+     *                              ofrece analisis previo, su veredicto. {@link #requireSolvable} lo pasa a false
      * @throws com.delivera.fms.routing.config.SolverNotFoundException si el solver no esta registrado
      */
     public ValidationReport validate(RoutingRequest request, boolean includeEngineAnalysis) {
@@ -84,6 +85,23 @@ public class SolverValidator {
         }
 
         return ValidationReport.of(type, errors, warnings, engine);
+    }
+
+    /**
+     * Paso previo a despachar, comun a /solve y a las instancias guardadas: lanza el
+     * informe si hay errores y deja los avisos en el log. No pregunta al motor: el unico
+     * con analisis previo (el cuantico) ya aplica su filtro al resolver, y su veredicto
+     * es solo un aviso.
+     *
+     * @throws SolverValidationException si el solver no puede resolver el problema
+     */
+    public void requireSolvable(RoutingRequest request) {
+        ValidationReport report = validate(request, false);
+        if (!report.solvable()) {
+            throw new SolverValidationException(report);
+        }
+        report.warnings().forEach(warning -> log.info("Problem '{}' for {}: {}",
+                request.problemId(), request.solverType(), warning.message()));
     }
 
     private static ValidationIssue unavailable(TypeSolver type, String reason) {

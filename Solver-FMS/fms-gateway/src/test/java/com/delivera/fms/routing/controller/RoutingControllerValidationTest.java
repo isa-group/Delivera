@@ -2,8 +2,8 @@ package com.delivera.fms.routing.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.delivera.fms.routing.config.SolverNotFoundException;
+import com.delivera.fms.routing.config.SolverValidationException;
 import com.delivera.fms.routing.dto.TypeSolver;
 import com.delivera.fms.routing.dto.ValidationIssue;
 import com.delivera.fms.routing.dto.ValidationReport;
@@ -82,27 +83,25 @@ class RoutingControllerValidationTest {
 
     @Test
     void solveWithErrorsIs422AndDoesNotDispatch() throws Exception {
-        when(validator.validate(any(), eq(false))).thenReturn(report(
-                List.of(new ValidationIssue(ValidationIssue.CUSTOMER_DEMAND_EXCEEDS_CAPACITY, "C1")), List.of()));
+        doThrow(new SolverValidationException(report(
+                List.of(new ValidationIssue(ValidationIssue.CUSTOMER_DEMAND_EXCEEDS_CAPACITY, "C1")), List.of())))
+                .when(validator).requireSolvable(any());
 
         mvc.perform(post("/api/v1/fms/routing/solve").contentType(MediaType.APPLICATION_JSON).content(CONSISTENT))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.solvable").value(false))
                 .andExpect(jsonPath("$.errors[0].code").value(ValidationIssue.CUSTOMER_DEMAND_EXCEEDS_CAPACITY));
 
-        verify(validator).validate(any(), eq(false));
         verify(dispatcher, never()).dispatch(any());
     }
 
     @Test
-    void solveWithOnlyWarningsDispatches() throws Exception {
-        when(validator.validate(any(), eq(false))).thenReturn(report(
-                List.of(), List.of(new ValidationIssue(ValidationIssue.FLEET_CAPACITY_EXCEEDED, "w"))));
-
+    void solveDispatchesWhenTheValidatorDoesNotObject() throws Exception {
         mvc.perform(post("/api/v1/fms/routing/solve").contentType(MediaType.APPLICATION_JSON).content(CONSISTENT))
                 .andExpect(status().isOk());
 
-        verify(dispatcher, times(1)).dispatch(any());
+        verify(validator).requireSolvable(any());
+        verify(dispatcher).dispatch(any());
     }
 
     private static ValidationReport report(List<ValidationIssue> errors, List<ValidationIssue> warnings) {

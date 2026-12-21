@@ -1,6 +1,8 @@
 package com.delivera.fms.routing.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -19,6 +21,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import com.delivera.fms.routing.config.EngineProperties;
 import com.delivera.fms.routing.config.HealthCacheProperties;
+import com.delivera.fms.routing.config.SolverValidationException;
 import com.delivera.fms.routing.dto.CustomerDto;
 import com.delivera.fms.routing.dto.DepotDto;
 import com.delivera.fms.routing.dto.ParameterType;
@@ -278,6 +281,23 @@ class SolverValidatorTest {
 
         assertThat(report.errors()).isEmpty();
         assertThat(report.warnings()).isEmpty();
+    }
+
+    @Test
+    void requireSolvableThrowsTheWholeReport() {
+        RoutingRequest request = request(TypeSolver.GREEDY, vehicles(50), customers(60, 70), null);
+
+        assertThatThrownBy(() -> validator.requireSolvable(request))
+                .isInstanceOfSatisfying(SolverValidationException.class, ex ->
+                        assertThat(ex.report()).isEqualTo(validator.validate(request, false)));
+    }
+
+    @Test
+    void requireSolvableLetsWarningsThrough() {
+        RoutingRequest request = request(TypeSolver.GREEDY, vehicles(50, 50), customers(40, 40, 40), null);
+
+        assertThat(validator.validate(request, false).warnings()).isNotEmpty();
+        assertThatCode(() -> validator.requireSolvable(request)).doesNotThrowAnyException();
     }
 
     private static List<String> codes(List<ValidationIssue> issues) {
