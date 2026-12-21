@@ -249,7 +249,7 @@ public class SolverRegistry {
         return new ParameterCheck(effective, List.copyOf(errors), List.copyOf(warnings));
     }
 
-    /** Devuelve el problema del valor con el tipo declarado o con el rango, o null si es valido. */
+    /** Devuelve el problema del valor con el tipo, el rango o la lista declarados, o null si es valido. */
     private ValidationIssue problemWith(TypeSolver type, SolverParameter parameter, Object raw) {
         Object value;
         try {
@@ -267,6 +267,14 @@ public class SolverRegistry {
             if (parameter.max() != null && numeric > parameter.max()) {
                 return outOfRange(type, parameter, value, "maximum is " + parameter.max());
             }
+        }
+
+        // Sin esto un valor fuera de la lista pasaba la validacion y lo rechazaba el motor.
+        List<String> accepted = parameter.values();
+        if (accepted != null && !accepted.isEmpty() && !accepted.contains(String.valueOf(value))) {
+            return new ValidationIssue(ValidationIssue.PARAMETER_INVALID, "Parameter '" + parameter.name()
+                    + "' of solver " + type + " is '" + value + "' but accepted values are "
+                    + String.join(", ", accepted));
         }
 
         return null;
