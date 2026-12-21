@@ -109,7 +109,7 @@ function supportsSlider(param) {
             <div v-if="param.type == 'INTEGER' || param.type == 'NUMBER' " >
                 <div class="param-info">
                     <div>
-                        <span>{{t('common.defaultValue')}}: {{param.default}}</span> 
+                        <span>{{t('common.defaultValue')}}: {{param.default ?? t('common.automatic')}}</span> 
                         <i 
                             class="pi pi-replay param-reload" 
                             @click="reloadDefault(param)"

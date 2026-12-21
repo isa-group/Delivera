@@ -2,14 +2,19 @@ import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 // La URL de jsdom no entiende rutas de fichero: se usa la de Node.
 import { fileURLToPath, URL as NodeURL } from 'node:url'
+import { nextTick } from 'vue'
+import { mount } from '@vue/test-utils'
 import { parse } from 'yaml'
 
 vi.mock('vue-i18n', () => ({
-  useI18n: () => ({ t: (key) => key }),
+  useI18n: () => ({ t: (key) => key, te: () => false, locale: { value: 'es' } }),
 }))
-const { postMock } = vi.hoisted(() => ({ postMock: vi.fn() }))
+const { postMock, executeLoadMock } = vi.hoisted(() => ({
+  postMock: vi.fn(),
+  executeLoadMock: vi.fn(() => Promise.resolve()),
+}))
 vi.mock('@/composables/useLoad', () => ({
-  useLoad: () => ({ post: postMock, executeLoad: vi.fn(() => Promise.resolve()) }),
+  useLoad: () => ({ post: postMock, executeLoad: executeLoadMock }),
 }))
 vi.mock('@/composables/useServices', () => ({
   useServices: () => ({}),
@@ -122,5 +127,55 @@ describe('useRoutesSolver — solver que rechaza el problema', () => {
     const errors = errorFunction({ code: 'NOT_FOUND' })
 
     expect(errors.map((error) => error.error)).toEqual(['previo', expect.stringContaining('NOT_FOUND')])
+  })
+})
+
+describe('useRoutesSolver — parámetros enviados al solver', () => {
+  // El catálogo se pide en onMounted, así que hace falta un componente que lo monte.
+  async function setupWithCatalog(catalog) {
+    executeLoadMock.mockImplementation((_api, _url, target) => {
+      target.value = catalog
+      return Promise.resolve()
+    })
+    let utils
+    mount({ setup() { utils = setup(); return () => null } })
+    await nextTick()
+    executeLoadMock.mockImplementation(() => Promise.resolve())
+    return utils
+  }
+
+  const QISKIT = {
+    solver: 'QISKIT',
+    parameters: [
+      { name: 'maxQubits', type: 'INTEGER', defaultValue: 24, min: 1, max: 24 },
+      { name: 'quantumTimeoutSeconds', type: 'DECIMAL', min: 1, max: 300 },
+      { name: 'includeMtz', type: 'BOOLEAN', defaultValue: false },
+    ],
+  }
+
+  it('no envía los parámetros sin valor por defecto que nadie ha tocado', async () => {
+    const { getSolverParamsValues } = await setupWithCatalog([QISKIT])
+
+    expect(getSolverParamsValues('QISKIT')).toEqual({ maxQubits: 24, includeMtz: false })
+  })
+
+  it('los envía cuando el usuario les da un valor, y deja de hacerlo si lo borra', async () => {
+    const { getSolverParamsValues, updateSolverValues } = await setupWithCatalog([QISKIT])
+
+    updateSolverValues('QISKIT', { quantumTimeoutSeconds: 90 })
+    expect(getSolverParamsValues('QISKIT').quantumTimeoutSeconds).toBe(90)
+
+    updateSolverValues('QISKIT', { quantumTimeoutSeconds: null })
+    expect(getSolverParamsValues('QISKIT')).not.toHaveProperty('quantumTimeoutSeconds')
+  })
+
+  it('un 0 elegido por el usuario sí se envía', async () => {
+    const { getSolverParamsValues, updateSolverValues } = await setupWithCatalog([
+      { solver: 'GENETIC', parameters: [{ name: 'seed', type: 'INTEGER', min: 0, max: 1000 }] },
+    ])
+
+    updateSolverValues('GENETIC', { seed: 0 })
+
+    expect(getSolverParamsValues('GENETIC')).toEqual({ seed: 0 })
   })
 })
