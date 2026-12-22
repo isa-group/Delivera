@@ -114,6 +114,14 @@ services:
 
     restart: unless-stopped
 
+    environment:
+      MAIL_ENABLED: "true"
+      MAIL_FROM: "noreply@delivera.app"
+      MAIL_HOST: "mailpit"
+      MAIL_PORT: "1025"
+      MAIL_SMTP_AUTH: "false"
+      MAIL_SMTP_STARTTLS: "false"
+
     env_file:
       - env/.env.certs
       - env/.env.db.data
@@ -184,6 +192,13 @@ services:
     
     volumes:
       - ./nginx/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
+  
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    container_name: delivera_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   delivera_pg_data_dev:
