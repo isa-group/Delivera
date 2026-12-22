@@ -27,7 +27,7 @@ but do **not** add to the cost.
 | `parameters` | `Map<String, Object>` | No | Solver parameters. Missing ones take the default declared in its metadata |
 
 `parameters` is resolved against the solver's metadata before dispatching: missing ones are filled
-in, undeclared ones are discarded with a warning, and one outside the declared range returns 400.
+in, undeclared ones are discarded with a warning, and one with an invalid value returns 422.
 See [solver-metadata.md](solver-metadata.md).
 
 ### `DepotDto`

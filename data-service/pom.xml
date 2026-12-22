@@ -11,7 +11,7 @@
 	<groupId>com.delivera</groupId>
 	<artifactId>data-service</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
+	<name>Delivera Data service</name>
 	<description/>
 	<url/>
 	<licenses>
