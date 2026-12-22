@@ -90,7 +90,7 @@ not an oversight.
 
 Past that, `EngineDispatcher` completes the **solver parameters** missing from the request with the
 default values declared in its metadata, so the engine always receives the full configuration. An
-undeclared parameter is discarded with a log warning; one outside the declared range returns 400.
+undeclared parameter is discarded with a log warning; one with an invalid value returns 422.
 See [solver-metadata.md](solver-metadata.md).
 
 The engines take for granted that this has already been validated and **do not check it again**. If
@@ -104,7 +104,7 @@ produce an `ArrayIndexOutOfBoundsException`, not a 400 error.
 | Method | Path | Description |
 |---|---|---|
 | `POST` | `/api/v1/fms/routing/solve` | Solves a problem sent in the request body |
-| `POST` | `/api/v1/fms/instances/send?fileName=p01&solverType=GREEDY` | Loads an instance from disk, maps it and solves it |
+| `POST` | `/api/v1/fms/instances/send?fileName=p01&solverType=GREEDY` | Loads an instance from disk, maps it, runs the same checks as `/solve` and solves it |
 | `GET` | `/api/v1/fms/instances` | Catalogue of standard instances with each one's properties |
 | `GET` | `/api/v1/fms/instances/{name}` | One instance with its depots, customers and vehicles |
 | `GET` | `/api/v1/fms/solvers` | Solver catalogue with their metadata |
