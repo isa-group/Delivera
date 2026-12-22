@@ -85,7 +85,14 @@ services:
       - env/.env.jwt
       - env/.env.local
       
-
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'curl -fsS "http://localhost:$${AUTH_PORT}/actuator/health" || exit 1'
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
 
     expose:
       - "80"
