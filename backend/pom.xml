@@ -122,12 +122,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-aop</artifactId>
         </dependency>
-        <!-- SPACE -->
-        <dependency>
-            <groupId>io.github.isa-group</groupId>
-            <artifactId>space-java-client</artifactId>
-            <version>${space.version}</version>
-        </dependency>
     </dependencies>
 
     <build>
