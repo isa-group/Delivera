@@ -128,7 +128,11 @@ export function usePrincing() {
     }
 
     function pricingUrl() {
-        return `${deliveraApi.getBaseUrl()}/api/v2/pricing`
+        const url =  new URL(
+               `${deliveraApi.getBaseUrl()}/api/v2/pricing`,
+                window.location.origin
+            ).href
+        return url
         
     }
 
