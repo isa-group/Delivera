@@ -1,7 +1,6 @@
 package com.delivera.data.fms.service.solver;
 
 import java.util.Map;
-import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -33,13 +32,17 @@ public class SolverClient {
 
     private final ObjectMapper objectMapper;
 
-    private final Integer SOLVER_TIMEOUT = 150_000;
+    // 30 s mas que EngineDispatcher.java del gateway (330 s; QISKIT, 1530 s): si cambian
+    // alli, cambiar aqui. Asi corta siempre el gateway, que sabe que motor ha fallado.
+    // proxy_read_timeout de docker/nginx tiene que superar el mayor de los dos.
+    private final Integer SOLVER_TIMEOUT = 360_000;
 
-    private final Integer QUANTUM_TIMEOUT = 300_000;
+    private final Integer QISKIT_TIMEOUT = 1_560_000;
+
+    /** validate y analyze no resuelven nada; el gateway corta el analisis a los 60 s. */
+    private final Integer ANALYSIS_TIMEOUT = 90_000;
 
     private final Integer INFO_TIMEOUT = 5_000;
-
-    private final Set<TypeSolver> specialSolvers = Set.of(TypeSolver.DWAVE, TypeSolver.QISKIT);
 
     private final Integer RETRIES = 3;
 
@@ -69,8 +72,9 @@ public class SolverClient {
         .http()
         // Un 4xx no es una solucion: leerlo como RoutingResponse daba una respuesta vacia.
         .failOn4xx(true)
-        .failOn5xx(false)
-        .retry(RETRIES)
+        // Tampoco un 5xx, como el 503 del gateway cuando corta al motor. Sin reintentos:
+        // repetirian una ejecucion de minutos.
+        .failOn5xx(true)
         .timeout(timeout)
         .log()
         .executeBasicRequest(RoutingResponse.class)
@@ -104,7 +108,6 @@ public class SolverClient {
      * es un error.
      */
     public SolverValidationReport validate(RoutingRequest request) {
-        Integer timeout = getSolverTimeout(request);
         return client.request()
         .url(fmsRoutingBaseUrl+"/api/v1/fms/routing/validate")
         .method(HttpMethod.POST)
@@ -113,14 +116,13 @@ public class SolverClient {
         .failOn4xx(true)
         .failOn5xx(true)
         .retry(RETRIES)
-        .timeout(timeout)
+        .timeout(ANALYSIS_TIMEOUT)
         .log()
         .executeBasicRequest(SolverValidationReport.class)
         .block();
     }
 
     public Map<String, Object> analyze(RoutingRequest request) {
-        Integer timeout = getSolverTimeout(request);
         return client.request()
         .url(fmsRoutingBaseUrl+"/api/v1/fms/routing/analyze")
         .method(HttpMethod.POST)
@@ -129,20 +131,14 @@ public class SolverClient {
         .failOn4xx(false)
         .failOn5xx(false)
         .retry(RETRIES)
-        .timeout(timeout)
+        .timeout(ANALYSIS_TIMEOUT)
         .log()
         .executeBasicRequest(new ParameterizedTypeReference<Map<String, Object>>() {})
         .block();
     }
 
-    private Integer getSolverTimeout(RoutingRequest request) {
-        TypeSolver solver = request.solverType();
-        // TODO: WE REQUIRED PARAMS
-
-        if (specialSolvers.contains(solver)) {
-            return QUANTUM_TIMEOUT;
-        }
-        return SOLVER_TIMEOUT;
+    Integer getSolverTimeout(RoutingRequest request) {
+        return request.solverType() == TypeSolver.QISKIT ? QISKIT_TIMEOUT : SOLVER_TIMEOUT;
     }
       
     public InstanceDetail getInstanceById(String id) {

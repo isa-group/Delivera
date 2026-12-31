@@ -8,9 +8,12 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -18,6 +21,7 @@ import com.delivera.client.config.properties.DeliveraProperties;
 import com.delivera.client.core.HttpMicroserviceClient;
 import com.delivera.client.core.SmartMicroserviceClient;
 import com.delivera.client.exception.ClientException;
+import com.delivera.client.exception.ServerException;
 import com.delivera.data.fms.dto.solver.info.TypeSolver;
 import com.delivera.data.fms.dto.solver.request.RoutingRequest;
 import com.delivera.data.fms.dto.solver.request.RoutingResponse;
@@ -39,6 +43,8 @@ class SolverClientTest {
              "warnings":[{"code":"PARAMETER_UNKNOWN","message":"Solver GENETIC does not declare parameter 'foo'; it will be ignored"}],
              "engine":null}
             """;
+
+    private final AtomicInteger calls = new AtomicInteger();
 
     private HttpServer gateway;
 
@@ -124,6 +130,36 @@ class SolverClientTest {
                         ex -> assertThat(ex.getStatus()).isEqualTo(404));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "QISKIT,1560000",
+            "DWAVE,360000",
+            "HGS,360000",
+            "ANNEALING,360000",
+            "GENETIC,360000",
+            "GREEDY,360000",
+            "RANDOM,360000"
+    })
+    void solveWaitsLongerThanTheGateway(TypeSolver solver, int expectedMs) {
+        SolverClient client = new SolverClient(null, new ObjectMapper());
+
+        assertThat(client.getSolverTimeout(request(solver))).isEqualTo(expectedMs);
+    }
+
+    @Test
+    void gatewayTimeoutIsAnErrorAndDoesNotRunTheSolverAgain() throws IOException {
+        // El gateway corta antes que este cliente y responde 503 con el motor que ha fallado.
+        SolverClient client = clientAnswering(503,
+                "{\"status\":503,\"error\":\"Service Unavailable\",\"message\":\"Failed to communicate with HGS engine\"}");
+
+        assertThatThrownBy(() -> client.solve(request()))
+                .isInstanceOfSatisfying(ServerException.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(503);
+                    assertThat(ex.getBody()).contains("HGS engine");
+                });
+        assertThat(calls).hasValue(1);
+    }
+
     private SolverClient clientAnswering(int status, String body) throws IOException {
         return clientAnswering("/api/v1/fms/routing/solve", status, body);
     }
@@ -131,6 +167,7 @@ class SolverClientTest {
     private SolverClient clientAnswering(String path, int status, String body) throws IOException {
         gateway = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         gateway.createContext(path, exchange -> {
+            calls.incrementAndGet();
             byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(status, bytes.length);
@@ -148,7 +185,11 @@ class SolverClientTest {
     }
 
     private static RoutingRequest request() {
+        return request(TypeSolver.GREEDY);
+    }
+
+    private static RoutingRequest request(TypeSolver solver) {
         return new RoutingRequest("p", List.of(), List.of(), List.of(), new double[0][0],
-                TypeSolver.GREEDY, Map.of());
+                solver, Map.of());
     }
 }

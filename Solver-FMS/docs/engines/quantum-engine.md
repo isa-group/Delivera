@@ -132,8 +132,8 @@ The classical reference has its own budget, 60 s by default.
 
 The gateway's HTTP timeout for `QISKIT` is 1530 s: four candidates of up to 300 s, a classical
 execution of up to 300 s and 30 s of margin. It is a transport timeout, independent of the engine's
-per-candidate budget. Preparation and route expansion also consume time. Other solvers retain
-the 300 s HTTP timeout.
+per-candidate budget. Preparation and route expansion also consume time. Other solvers have
+a 330 s HTTP timeout, 30 s above the longest budget they accept.
 
 `quantum_viability.py` uses `count_qiskit_qubits()` from the engine. The counter and the solver
 share the model builder and count the final QUBO variables, including auxiliary bits. Counting

@@ -18,7 +18,9 @@ import java.util.Map;
 public class EngineDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(EngineDispatcher.class);
-    private static final Duration TIMEOUT = Duration.ofSeconds(300);
+    // Los motores admiten hasta 300 s y siempre tardan algo mas que su limite. Si cambia,
+    // revisar SolverClient.java del data-service, que espera 30 s mas.
+    private static final Duration TIMEOUT = Duration.ofSeconds(330);
     // Cuatro candidatos de hasta 300 s, una ejecución clásica de hasta 300 s y margen.
     private static final Duration QISKIT_TIMEOUT = Duration.ofSeconds(4 * 300 + 300 + 30);
     /** El analisis no resuelve nada: si tarda mas que esto, algo va mal. */
@@ -55,7 +57,7 @@ public class EngineDispatcher {
                     .bodyValue(enriched)
                     .retrieve()
                     .bodyToMono(RoutingResponse.class)
-                    .timeout(solverType == TypeSolver.QISKIT ? QISKIT_TIMEOUT : TIMEOUT)
+                    .timeout(timeoutFor(solverType))
                     .block();
 
             if (response == null) {
@@ -76,6 +78,10 @@ public class EngineDispatcher {
             throw new EngineUnavailableException(
                     "Failed to communicate with " + solverType + " engine: " + ex.getMessage(), ex);
         }
+    }
+
+    static Duration timeoutFor(TypeSolver solverType) {
+        return solverType == TypeSolver.QISKIT ? QISKIT_TIMEOUT : TIMEOUT;
     }
 
     /**

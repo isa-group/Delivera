@@ -14,6 +14,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import com.delivera.fms.routing.config.EngineProperties;
@@ -59,6 +61,14 @@ class EngineDispatcherPathsTest {
     @AfterEach
     void tearDown() {
         server.stop(0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(TypeSolver.class)
+    void waitsLongerThanTheMaximumTimeTheEngineCanUse(TypeSolver solver) {
+        int expected = solver == TypeSolver.QISKIT ? 1530 : 330;
+
+        assertThat(EngineDispatcher.timeoutFor(solver)).hasSeconds(expected);
     }
 
     @Test
