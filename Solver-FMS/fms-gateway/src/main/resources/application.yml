@@ -353,9 +353,9 @@ fms:
           max: 300
         - name: classicalTimeLimit
           description: >-
-            Time budget, in seconds, of the PyVRP runs: the fallback when the quantum path is not
-            viable, and the classical reference used to report the relative degradation. PyVRP
-            stops only on time, so it always uses the full budget, even on tiny instances
+            Time budget, in seconds, of the PyVRP fallback, which solves the instance when the
+            quantum path is not viable. PyVRP stops only on time, so it always uses the full
+            budget, even on tiny instances
           type: INTEGER
           default-value: 60
           min: 1
@@ -389,10 +389,10 @@ fms:
       parameters:
         - name: classicalTimeLimit
           description: >-
-            Time budget, in seconds, of the PyVRP runs: the fallback when the quantum path is not
-            viable, and the classical reference used to report the relative degradation. PyVRP
-            stops only on time, so it always uses the full budget. The time D-Wave spends on
-            each region is Leap's default; cqvrp does not expose it
+            Time budget, in seconds, of the PyVRP fallback, which solves the instance when the
+            quantum path is not viable. PyVRP stops only on time, so it always uses the full
+            budget. The time D-Wave spends on each region is Leap's default; cqvrp does not
+            expose it
           type: INTEGER
           default-value: 60
           min: 1
