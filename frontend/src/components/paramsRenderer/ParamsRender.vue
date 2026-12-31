@@ -51,6 +51,13 @@ function reloadDefault(param) {
     values[param.name] = param.default
 }
 
+function defaultLabel(param) {
+    if (typeof param.default === 'boolean') {
+        return t(`common.${param.default ? 'active' : 'deactive'}`)
+    }
+    return param.default ?? t('common.automatic')
+}
+
 function supportsSlider(param) {
 
     const isNumeric =
@@ -75,6 +82,20 @@ function supportsSlider(param) {
             :class="!param.enabled ? 'disabled' : ''"
         >   
             <h4 class="param-header">{{param?.displayName}} </h4> 
+            <p v-if="param.description" class="param-description">{{param.description}}</p>
+            <div class="param-default">
+                <span>{{t('common.defaultValue')}}: {{defaultLabel(param)}}</span>
+                <button
+                    type="button"
+                    class="param-reload"
+                    :aria-label="`${t('common.restoreDefault')}: ${param.displayName}`"
+                    :title="t('common.restoreDefault')"
+                    :disabled="!param.enabled"
+                    @click="reloadDefault(param)"
+                >
+                    <i class="pi pi-replay" aria-hidden="true" />
+                </button>
+            </div>
             <div 
                 v-if="param.enum"
             >
@@ -84,7 +105,7 @@ function supportsSlider(param) {
                     v-model="values[param.name]"
                     :options="param.enum || []"
                     :disabled="!param.enabled"
-                    :placeholder="'Select'"
+                    :placeholder="t('common.automatic')"
                     show-clear
                 />
             </div>
@@ -108,13 +129,6 @@ function supportsSlider(param) {
             </div>
             <div v-if="param.type == 'INTEGER' || param.type == 'NUMBER' " >
                 <div class="param-info">
-                    <div>
-                        <span>{{t('common.defaultValue')}}: {{param.default ?? t('common.automatic')}}</span> 
-                        <i 
-                            class="pi pi-replay param-reload" 
-                            @click="reloadDefault(param)"
-                        />
-                    </div>
                     <span>
                         {{t('common.valueType')}}: {{t(`common.${param.type.toLowerCase()}Type`)}}
                     </span>

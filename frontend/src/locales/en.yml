@@ -450,6 +450,7 @@ common:
   deactive: "Deactive"
   defaultValue: "Default value"
   automatic: "Automatic"
+  restoreDefault: "Restore the default value"
   valueType: "Value type"
   integerType: "Integer"
   numberType: "Number"
@@ -660,6 +661,7 @@ routes:
   showData: Show data
   selectSolvers: Select solvers
   executeSolvers: Execute solvers
+  noSolverParameters: This algorithm has no parameters
 
   modes:
     best:

@@ -656,7 +656,7 @@ const {
                         />
 
                         <div v-if="params.length == 0">
-                            {{"EMPTY"}}
+                            {{ t('routes.noSolverParameters') }}
                         </div>
                     </CollapsibleSection>
                 </div>
