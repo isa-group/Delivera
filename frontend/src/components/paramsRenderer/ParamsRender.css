@@ -36,8 +36,6 @@
 
     min-height: 100px;
 
-    max-height: 300px;
-
     padding: 1rem;
 
     border-radius: 1rem;
@@ -129,16 +127,42 @@
 
 
 
+.param-description {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    opacity: .75;
+    overflow-wrap: anywhere;
+}
+
+.param-default {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .param-reload {
-    margin-left: 0.5rem;
+    display: inline-flex;
+    padding: 0.35rem;
+    border: none;
+    color: inherit;
+    cursor: pointer;
     background-color: var( --color-surface-secondary);
     border-radius: 1rem;
-    border-color: 5px solid var(--color-background-secondary);
 
     transition: background .2s, box-shadow .2s, transform .2s;
 }
 
-.param-reload:hover {
+.param-reload:focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 2px;
+}
+
+.param-reload:disabled {
+    cursor: default;
+}
+
+.param-reload:hover:enabled {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.516);
     transform: translateY(-2px);
 }

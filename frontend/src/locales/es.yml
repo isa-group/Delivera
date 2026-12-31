@@ -450,6 +450,7 @@ common:
   deactive: "Desactivado"
   defaultValue: "Valor por defecto"
   automatic: "Automático"
+  restoreDefault: "Restaurar el valor por defecto"
   valueType: "Tipo de valor"
   integerType: "Entero"
   numberType: "Real"
@@ -657,6 +658,7 @@ routes:
   showData: Mostrar los datos
   selectSolvers: Seleccionar los resolutores
   executeSolvers: Ejecutar los resolutores
+  noSolverParameters: Este algoritmo no tiene parámetros
   modes:
     best: 
       name: Mejor algoritmo disponible
